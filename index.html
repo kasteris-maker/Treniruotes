@@ -260,10 +260,16 @@ function fmtEx(e){if(e.mins)return e.mins+' min';return e.reps?e.sets+' × '+e.r
 function cap(t){return t.charAt(0).toUpperCase()+t.slice(1)}
 function fmtDate(k){return parseYmd(k).toLocaleDateString('lt-LT',{month:'long',day:'numeric'})}
 function fmtToday(d){return cap(d.toLocaleDateString('lt-LT',{weekday:'long'}))+', '+d.toLocaleDateString('lt-LT',{month:'long',day:'numeric'})}
+function phaseFacts(){
+  const t=new Date();let done=0,worse=0,high=0;
+  for(let i=1;i<=7;i++){const l=S.logs[ymd(addDays(t,-i))];if(!l)continue;if(l.done)done++;if(worseMorning(l))worse++;['pain','painBefore','morning'].forEach(f=>{const o=l[f]||{};AREAS.forEach(a=>{if(o[a[0]]>=2)high++})})}
+  const bad=worse||high;
+  return '<div class="banner" style="margin:8px 0;'+(bad?'background:color-mix(in srgb,var(--warn) 25%,var(--surface));color:var(--ink)':'')+'">Per 7 dienas: '+done+' treniruotės, rytinis pablogėjimas '+worse+' k., skausmas 2–3 balais '+high+' k.'+(bad?' Plano sąlyga dar neįvykdyta, rekomenduojama likti dabartiniame etape.':'')+'</div>';
+}
 function phaseAsk(to){
   to=to||phase()+1;
   const c=['Bent savaitę atlikau pratimus be naujo sąnario skausmo, tinimo ar pablogėjimo kitą rytą.','Išlaikau įtampą nekompensuodamas judesio ir nesulaikydamas kvėpavimo.','Dėl kelio ir peties didesnio krūvio gavau specialisto įvertinimą.'];
-  $('#modalHost').innerHTML='<div class="modal" role="dialog" aria-modal="true" aria-label="Pereiti į kitą etapą"><div class="box"><h2>Pereiti į '+to+' etapą?</h2><p class="muted">'+PH[to-1][0]+' s įtampa / '+PH[to-1][1]+' s poilsis. Pažymėk, kas tiesa:</p>'+c.map((t,i)=>'<label class="cond"><input type="checkbox" id="pc'+i+'">'+esc(t)+'</label>').join('')+'<div class="row" style="margin-top:10px"><button class="primary" id="pcok" data-act="phase-go" data-to="'+to+'" disabled>Pereiti</button><span class="grow"></span><button data-act="m-close">Likti '+phase()+' etape</button></div></div></div>';
+  $('#modalHost').innerHTML='<div class="modal" role="dialog" aria-modal="true" aria-label="Pereiti į kitą etapą"><div class="box"><h2>Pereiti į '+to+' etapą?</h2><p class="muted">'+PH[to-1][0]+' s įtampa / '+PH[to-1][1]+' s poilsis. Pažymėk, kas tiesa:</p>'+phaseFacts()+c.map((t,i)=>'<label class="cond"><input type="checkbox" id="pc'+i+'">'+esc(t)+'</label>').join('')+'<div class="row" style="margin-top:10px"><button class="primary" id="pcok" data-act="phase-go" data-to="'+to+'" disabled>Pereiti</button><span class="grow"></span><button data-act="m-close">Likti '+phase()+' etape</button></div></div></div>';
   $('#modalHost').querySelectorAll('input').forEach(x=>x.addEventListener('change',()=>{$('#pcok').disabled=![0,1,2].every(i=>$('#pc'+i).checked)}));
 }
 const PH=[[15,45],[20,40],[25,35],[30,30]];
@@ -293,6 +299,16 @@ function getLog(key,dayId){
 function skipped(e,log){const L=LIB[e.code]||{};return !!((L.knee&&log&&log.knee)||(L.shoulder&&log&&log.shoulder)||(log&&log.skips&&log.skips[e.id]))}
 function skipReason(e,log){const L=LIB[e.code]||{};if(L.knee&&log.knee)return 'kelis patinęs';if(L.shoulder&&log.shoulder)return 'petys skauda';return (log.skips&&log.skips[e.id])||''}
 let painMode='after';
+const AREAS=[['petys','Petys'],['juosmuo','Juosmuo'],['kelis','Kelis']];
+function worseMorning(l){if(!l||!l.morning||l.morning.skip)return false;const ref=Object.assign({},l.painBefore||{},l.pain||{});return AREAS.some(a=>l.morning[a[0]]!=null&&l.morning[a[0]]>(ref[a[0]]!=null?ref[a[0]]:0))}
+function morningCard(now){
+  const yk=ymd(addDays(now,-1)),yl=S.logs[yk];if(!yl||!yl.done)return '';
+  const m=yl.morning||{};let h='';
+  if(worseMorning(yl))h+='<div class="banner" style="background:color-mix(in srgb,var(--warn) 25%,var(--surface));color:var(--ink)"><b>Rytą blogiau nei vakar.</b> Pagal planą šiandien nedidink krūvio. Rinkis mobilumą arba poilsį, o jei kelis patinęs, pažymėk tai žemiau.</div>';
+  const filled=m.skip||AREAS.every(a=>m[a[0]]!=null);
+  if(filled)return h;
+  return h+'<div class="card"><h2>Rytinė patikra</h2><p class="muted">Kaip jautiesi šį rytą po vakarykštės treniruotės? 0 nieko, 3 stipriai.</p>'+AREAS.map(a=>'<div class="sw"><span>'+a[1]+'</span><div class="chips">'+[0,1,2,3].map(v=>'<button class="chip '+(m[a[0]]===v?'on':'')+'" aria-pressed="'+(m[a[0]]===v)+'" data-act="morning" data-k="'+yk+'" data-w="'+a[0]+'" data-v="'+v+'">'+v+'</button>').join('')+'</div></div>').join('')+'<button class="ghost" style="margin-top:6px" data-act="morning-skip" data-k="'+yk+'">Praleisti</button></div>';
+}
 function renderToday(){
   const now=new Date(),key=ymd(now),wd=wdOf(now);
   const sched=S.plan.days.filter(d=>d.wd.includes(wd));
@@ -305,6 +321,7 @@ function renderToday(){
   if(n<1)h+='<div class="banner">Planas prasidės po '+(1-n)+' d. ('+esc(fmtDate(S.cfg.start))+'). Pradžios datą keisk skyriuje „Planas“.</div>';
   if(n>=1&&phaseDue())h+='<div class="banner warn">Pagal kalendorių galimas '+(ph+1)+' etapas ('+PH[ph][0]+' s / '+PH[ph][1]+' s). Pereik tik jei tenkinamos plano sąlygos.<div class="row" style="margin-top:8px"><button class="primary" data-act="phase-ask">Peržiūrėti sąlygas</button><button class="ghost" data-act="phase-snooze">Ne šiandien</button></div></div>';
   if(S.plan.name==='Užgrūdintas 2.0'&&n>=1)h+='<div class="banner"><b style="color:var(--ink)">'+(n>90?'90 dienų baigta':'Diena '+n+' iš 90')+'</b> · '+ph+' etapas: '+p[0]+' s įtampa / '+p[1]+' s poilsis'+(ph===4?'. Daugiau krūvio tik įvertinus sąnarius.':'')+'</div>';
+  h+=morningCard(now);
   if(!day){
     h+='<div class="card"><h2>Poilsio diena</h2><p class="muted">Šiandien treniruotės neplanuotos.</p></div>';
     if(S.plan.days.length)h+='<div class="card"><div class="muted" style="margin-bottom:8px">Vis tiek nori judėti?</div><div class="chips">'+S.plan.days.map(d=>'<button class="chip" data-act="pick" data-id="'+d.id+'">'+esc(d.name)+'</button>').join('')+'</div></div>';
@@ -416,7 +433,7 @@ function statsBlock(today,fin){
   const w=per(ymd(mondayOf(today))),m=per(ymd(new Date(today.getFullYear(),today.getMonth(),1)));
   let h='<div class="tiles"><div class="tile"><b>'+ex+'</b><span>atlikti pratimai</span></div><div class="tile"><b style="font-size:30px">'+fmtDur(secs)+'</b><span>bendras laikas</span></div><div class="tile"><b>'+(cons==null?'–':cons+'%')+'</b><span>nuoseklumas (28 d.)</span></div><div class="tile"><b>'+Math.max(0,Math.min(90,dayNo()))+'/90</b><span>plano dienų</span></div></div>';
   h+='<div class="card"><h2>Savaitė ir mėnuo</h2><div class="hist"><span></span><span class="muted" style="display:grid;grid-template-columns:76px 64px 92px;text-align:right"><span>treniruotės</span><span>pratimai</span><span>laikas</span></span></div>'+[['Ši savaitė',w],['Šis mėnuo',m]].map(r=>'<div class="hist"><span>'+r[0]+'</span><span style="display:grid;grid-template-columns:76px 64px 92px;text-align:right;font-variant-numeric:tabular-nums"><b>'+r[1][0]+'</b><b>'+r[1][1]+'</b><b>'+fmtDur(r[1][2])+'</b></span></div>').join('')+'</div>';
-  h+='<div class="card"><h2>Savijauta</h2><p class="muted">Skausmas 0–3 per 30 dienų. Brūkšninė linija: prieš treniruotę, ištisinė: po.</p>'+[['petys','Petys'],['juosmuo','Juosmuo'],['kelis','Kelis']].map(a=>'<div style="margin-top:10px"><b>'+a[1]+'</b>'+painChart(a[0],today)+'</div>').join('')+'</div>';
+  h+='<div class="card"><h2>Savijauta</h2><p class="muted">Skausmas 0–3 per 30 dienų. Brūkšninė linija: prieš treniruotę, ištisinė: po, žalias kvadratas: kitą rytą.</p>'+[['petys','Petys'],['juosmuo','Juosmuo'],['kelis','Kelis']].map(a=>'<div style="margin-top:10px"><b>'+a[1]+'</b>'+painChart(a[0],today)+'</div>').join('')+'</div>';
   const rs=Object.entries(reasons).sort((a,b)=>b[1]-a[1]),es=Object.entries(byEx).sort((a,b)=>b[1]-a[1]).slice(0,5);
   h+='<div class="card"><h2>Praleisti pratimai</h2>'+(rs.length?rs.map(r=>'<div class="hist"><span>'+esc(cap(r[0]))+'</span><b>'+r[1]+'</b></div>').join('')+'<div class="muted" style="margin-top:8px">Dažniausiai: '+es.map(e=>esc(e[0])+' ('+e[1]+')').join(', ')+'</div>':'<p class="muted">Praleistų pratimų nėra.</p>')+'</div>';
   return h;
@@ -424,11 +441,11 @@ function statsBlock(today,fin){
 function painChart(area,today){
   const W=320,H=86,P=18,days=30,xs=i=>P+i*(W-P-6)/(days-1),ys=v=>H-12-v*((H-24)/3);
   const pts=f=>{const a=[];for(let i=0;i<days;i++){const k=ymd(addDays(today,i-days+1)),l=S.logs[k];const v=l&&l[f]&&l[f][area];if(v!=null)a.push([xs(i),ys(v),v])}return a};
-  const b=pts('painBefore'),a=pts('pain');
-  if(!a.length&&!b.length)return '<div class="muted" style="font-size:13px">Dar nėra įrašų.</div>';
+  const b=pts('painBefore'),a=pts('pain'),mo=(()=>{const r=[];for(let i=0;i<days;i++){const l=S.logs[ymd(addDays(today,i-days))];const v=l&&l.morning&&l.morning[area];if(v!=null)r.push([xs(i),ys(v),v])}return r})();
+  if(!a.length&&!b.length&&!mo.length)return '<div class="muted" style="font-size:13px">Dar nėra įrašų.</div>';
   let g='';for(let v=0;v<=3;v++)g+='<line x1="'+P+'" x2="'+(W-4)+'" y1="'+ys(v)+'" y2="'+ys(v)+'" stroke="var(--line)" stroke-width="1"/><text x="2" y="'+(ys(v)+4)+'" font-size="10" fill="var(--muted)">'+v+'</text>';
   const line=(p,c,dash)=>p.length?'<polyline points="'+p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="2.5"'+(dash?' stroke-dasharray="5 4"':'')+' stroke-linejoin="round"/>'+p.map(q=>'<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="3.5" fill="'+(q[2]>=2?'var(--danger)':c)+'"/>').join(''):'';
-  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+area+' savijauta">'+g+line(b,'var(--muted)',1)+line(a,'var(--accent)')+'<text x="'+(W-4)+'" y="'+(H-1)+'" font-size="10" fill="var(--muted)" text-anchor="end">šiandien</text></svg>';
+  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+area+' savijauta">'+g+line(b,'var(--muted)',1)+line(a,'var(--accent)')+mo.map(q=>'<rect x="'+(q[0]-3.5).toFixed(1)+'" y="'+(q[1]-3.5).toFixed(1)+'" width="7" height="7" fill="'+(q[2]>=2?'var(--danger)':'var(--ok)')+'"/>').join('')+'<text x="'+(W-4)+'" y="'+(H-1)+'" font-size="10" fill="var(--muted)" text-anchor="end">šiandien</text></svg>';
 }
 function measChart(){
   const pts=S.checks.filter(c=>c.kg||c.cm).slice().reverse();if(pts.length<2)return '';
@@ -625,6 +642,8 @@ function onAct(el){
   if(a==='theme'){S.cfg.theme=D.v;save();applyTheme();render(true);return}
   if(a==='flag'){const l=getLog(ymd(new Date()),D.day);l[D.k]=!l[D.k];save();render(true);return}
   if(a==='pain'){const l=getLog(ymd(new Date()),D.day),f=D.f||'pain';l[f]=l[f]||{};l[f][D.w]=l[f][D.w]===+D.v?undefined:+D.v;save();render(true);return}
+  if(a==='morning'){const l=S.logs[D.k];if(l){l.morning=l.morning||{};l.morning[D.w]=+D.v;save();render(true)}return}
+  if(a==='morning-skip'){const l=S.logs[D.k];if(l){l.morning=Object.assign(l.morning||{},{skip:true});save();render(true)}return}
   if(a==='pmode'){painMode=D.v;render(true);return}
   if(a==='restday'){const l=getLog(ymd(new Date()),D.day);l.rest=!l.rest;save();render(true);return}
   if(a==='resetplan'){if(!confirm('Pakeisti dabartinį planą pradiniu Užgrūdintas 2.0?'))return;S.plan=userPlan();save();render();return}
@@ -695,7 +714,7 @@ document.addEventListener('focusout',ev=>{
   const el=ev.target;if(el.id==='wnote'){const l=getLog(ymd(new Date()),el.dataset.day);l.note=el.value;save()}
 });
 render();
-const APP_VER='2.2.0';
+const APP_VER='2.3.0';
 let swReg=null,installEv=null,updReady=false;
 function showUpdate(){updReady=true;let b=$('#upd');if(!b){b=document.createElement('div');b.id='upd';b.setAttribute('role','status');document.body.appendChild(b)}b.innerHTML='<span>Yra nauja programėlės versija.</span><button class="primary" data-act="upd-go">Atnaujinti</button>'}
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){

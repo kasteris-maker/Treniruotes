@@ -1,5 +1,5 @@
 /* Užgrūdintas 2.0 service worker. Keičiant programėlę padidink VERSION. */
-const VERSION='2.2.0';
+const VERSION='2.3.0';
 const CACHE='trenas-'+VERSION, RUNTIME='trenas-runtime';
 const SHELL=['./','index.html','workout.js','media.js','manifest.json','icon-192.png','icon-512.png','icon-maskable-192.png','icon-maskable-512.png','favicon.png','media/A1.svg','media/A1-anim.svg','media/A2.svg','media/A2-anim.svg','media/A3.svg','media/A3-anim.svg','media/B1.svg','media/B1-anim.svg','media/B2.svg','media/B2-anim.svg','media/B3.svg','media/B3-anim.svg','media/C1.svg','media/C1-anim.svg','media/C2.svg','media/C2-anim.svg','media/C3.svg','media/C3-anim.svg','media/M0.svg','media/M0-anim.svg','media/M1.svg','media/M1-anim.svg','media/M2.svg','media/M2-anim.svg','media/M3.svg','media/M3-anim.svg','media/M4.svg','media/M4-anim.svg','media/M5.svg','media/M5-anim.svg','media/BR.svg','media/BR-anim.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))))});
