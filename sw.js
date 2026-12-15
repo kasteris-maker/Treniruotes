@@ -1,7 +1,7 @@
 /* Užgrūdintas 2.0 service worker. Keičiant programėlę padidink VERSION. */
-const VERSION='2.1.0';
+const VERSION='2.1.1';
 const CACHE='trenas-'+VERSION, RUNTIME='trenas-runtime';
-const SHELL=['./','index.html','workout.js','media.js','manifest.json','icon-192.png','icon-512.png','icon-maskable-192.png','icon-maskable-512.png','media/A2.svg','media/A2-anim.svg'];
+const SHELL=['./','index.html','workout.js','media.js','manifest.json','icon-192.png','icon-512.png','icon-maskable-192.png','icon-maskable-512.png','favicon.png','media/A2.svg','media/A2-anim.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!==RUNTIME).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('message',e=>{if(e.data==='SKIP_WAITING')self.skipWaiting();if(e.data==='VERSION'&&e.source)e.source.postMessage({version:VERSION})});
