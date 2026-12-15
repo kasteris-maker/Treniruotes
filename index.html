@@ -202,6 +202,7 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--accent)}
 
 <script src="media.js"></script>
 <script src="workout.js"></script>
+<script src="sync.js"></script>
 <script>
 'use strict';
 const WD=['Pirmadienis','Antradienis','Trečiadienis','Ketvirtadienis','Penktadienis','Šeštadienis','Sekmadienis'];
@@ -250,9 +251,10 @@ function userPlan(){
 }
 function defState(){return {plan:userPlan(),logs:{},cfg:{notify:false,lead:10,autoRest:false,rest:60,duration:10,start:ymd(new Date()),phase:1},notified:{},checks:[]}}
 let S;
-function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);const d=defState();const cf=Object.assign(d.cfg,o.cfg||{});if(!cf.phase)cf.phase=1;return {plan:o.plan||d.plan,logs:o.logs||{},cfg:cf,notified:o.notified||{},checks:o.checks||[],session:o.session||null}}}catch(e){}return defState()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(save._t);save._t=setTimeout(()=>{if(typeof syncBgData==='function'&&S.cfg.bg)syncBgData()},800)}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);const d=defState();const cf=Object.assign(d.cfg,o.cfg||{});if(!cf.phase)cf.phase=1;return {plan:o.plan||d.plan,logs:o.logs||{},cfg:cf,notified:o.notified||{},checks:o.checks||[],session:o.session||null,planU:o.planU||0,cfgU:o.cfgU||0,checksU:o.checksU||0}}}catch(e){}return defState()}
+function save(){try{if(typeof stamp==='function')stamp()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof syLater==='function')syLater();clearTimeout(save._t);save._t=setTimeout(()=>{if(typeof syncBgData==='function'&&S.cfg.bg)syncBgData()},800)}
 S=load();
+try{stamp()}catch(e){}
 if(!S.cfg.t21){if(S.plan.days.every(d=>!d.time||d.time==='18:00'))S.plan.days.forEach(d=>{if(d.time)d.time='21:00'});S.cfg.t21=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function applyTheme(){const t=S.cfg.theme||'auto',r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#1c1e22':'#ffffff'}
 applyTheme();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme)}catch(e){}
@@ -382,7 +384,7 @@ function renderPlan(){
   h+='<button data-act="addday" style="width:100%;margin-bottom:16px">+ Nauja treniruotė</button>';
   h+='<div class="card"><h2>Importuoti savo planą</h2><p class="muted">Įklijuok tekstą. Antraštė su savaitės diena, po jos pratimai eilutėmis su brūkšneliu. Serijas rašyk kaip 3x12 arba 3x30 s.</p><textarea id="imp" placeholder="Pirmadienis - Viršutinė dalis 21:00&#10;- Atsispaudimai 4x10&#10;- Lenta 3x40 s (lėtai)&#10;&#10;Šeštadienis - Mobilumas&#10;- Klubų atidarymas 2x8"></textarea><div id="impMsg" class="muted" style="margin:6px 0"></div><button class="primary" data-act="import">Importuoti ir pakeisti planą</button></div>';
   h+='<div class="card"><h2>Pradinis planas</h2><p class="muted">Grąžina „Užgrūdintas 2.0“ pratimus ir dienas. Istorija lieka.</p><button data-act="resetplan">Atkurti Užgrūdintas 2.0</button></div>';
-  h+='<div class="card"><h2>Atsarginė kopija</h2><p class="muted">Planas ir istorija saugomi tik šiame įrenginyje. Pasidaryk kopiją, jei nori perkelti į kitą.</p><div class="row"><button data-act="backup">Rodyti kopiją</button><button data-act="restore">Atkurti iš kopijos</button></div></div>';
+  h+='<div class="card"><h2>Atsarginė kopija</h2><p class="muted">Planas ir istorija saugomi tik šiame įrenginyje. Pasidaryk kopiją, jei nori perkelti į kitą.</p><div class="row"><button class="primary" data-act="bk-dl">Atsisiųsti kopiją</button><label class="btnlink" style="border:1px solid var(--line);margin:0;cursor:pointer">Įkelti iš failo<input type="file" id="bkFile" accept=".json,application/json" hidden></label><button data-act="backup">Rodyti tekstą</button><button data-act="restore">Įklijuoti tekstą</button></div><div id="bkMsg" class="muted" style="margin-top:6px"></div></div>';
   return h;
 }
 function parsePlan(t){
@@ -525,6 +527,7 @@ function renderRem(){
   h+='<div class="card"><h2>Tema</h2><div class="seg" role="group" aria-label="Tema" style="margin-top:8px">'+[['auto','Automatinė'],['light','Šviesi'],['dark','Tamsi']].map(t=>'<button class="'+(th===t[0]?'on':'')+'" aria-pressed="'+(th===t[0])+'" data-act="theme" data-v="'+t[0]+'">'+t[1]+'</button>').join('')+'</div></div>';
   const au=Coach.cfg(),lt=Coach.ltVoices();let vs=[];try{vs=speechSynthesis.getVoices()}catch(e){}
   const tg=(k,l)=>'<div class="sw"><span>'+l+'</span><button class="chip '+(au[k]?'on':'')+'" aria-pressed="'+!!au[k]+'" data-act="au" data-k="'+k+'">'+(au[k]?'Įjungta':'Išjungta')+'</button></div>';
+  h+=syncCard();
   h+='<div class="card"><h2>Garsinis treneris</h2><p class="muted">'+(lt.length?'Rastas lietuviškas balsas: '+esc(lt[0].name)+'.':'Šiame įrenginyje lietuviško balso nerasta, todėl vietoje balso skambės garsiniai signalai. Android: Nustatymai → Kalba → Teksto į kalbą išvestis, įdiek lietuvių kalbą.')+'</p>'+tg('voice','Balsiniai pranešimai')+tg('beep','Garsiniai signalai')+('vibrate' in navigator?tg('vib','Vibracija'):'')+tg('silent','Tylus režimas')
   +'<div class="sw"><label for="auVol">Garsumas</label><input id="auVol" type="range" min="0" max="1" step="0.1" value="'+au.vol+'" data-f="auvol" style="max-width:180px"></div>'
   +'<label class="f" for="auVoice" style="margin-top:8px">Balsas</label><select id="auVoice" data-f="auvoice"><option value="">Automatinis (lietuviškas)</option>'+vs.map(v=>'<option value="'+esc(v.voiceURI)+'"'+(au.voiceURI===v.voiceURI?' selected':'')+'>'+esc(v.name)+' ('+esc(v.lang)+')</option>').join('')+'</select>'
@@ -669,6 +672,7 @@ function onAct(el){
       return navigator.permissions.query({name:'periodic-background-sync'}).then(st=>{if(st.state!=='granted'){m('Fono sinchronizacija leidžiama tik įdiegtai programėlei. Įdiek ją ir bandyk dar kartą.');return}
         return swReg.periodicSync.register('treniruote',{minInterval:12*3600*1000}).then(()=>{S.cfg.bg=true;save();syncBgData();render(true)})})}).catch(()=>m('Nepavyko įjungti šiame įrenginyje.'));
     return}
+  if(a==='bk-dl'){try{const t=JSON.stringify({v:3,app:APP_VER,plan:S.plan,logs:S.logs,cfg:S.cfg,checks:S.checks,planU:S.planU,cfgU:S.cfgU,checksU:S.checksU});const u=URL.createObjectURL(new Blob([t],{type:'application/json'}));const x=document.createElement('a');x.href=u;x.download='treniruotes-kopija-'+ymd(new Date())+'.json';document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);S.cfg.lastBackup=ymd(new Date());save()}catch(e){$('#bkMsg').textContent='Nepavyko. Naudok „Rodyti tekstą“.'}return}
   if(a==='theme'){S.cfg.theme=D.v;save();applyTheme();render(true);return}
   if(a==='flag'){const l=getLog(ymd(new Date()),D.day);l[D.k]=!l[D.k];save();render(true);return}
   if(a==='pain'){const l=getLog(ymd(new Date()),D.day),f=D.f||'pain';l[f]=l[f]||{};l[f][D.w]=l[f][D.w]===+D.v?undefined:+D.v;save();render(true);return}
@@ -740,11 +744,12 @@ document.addEventListener('change',ev=>{
   save();
   if(f==='dname'||f==='dtime')return;
 });
+document.addEventListener('change',ev=>{if(ev.target.id!=='bkFile'||!ev.target.files[0])return;const f=ev.target.files[0];f.text().then(t=>{const o=JSON.parse(t);if(!o.plan||!o.plan.days)throw new Error('tai ne kopijos failas');if(!confirm('Pakeisti dabartinius duomenis kopija iš '+f.name+'?'))return;S.plan=o.plan;S.logs=o.logs||{};S.checks=o.checks||[];if(o.cfg)Object.assign(S.cfg,o.cfg);if(!S.cfg.phase)S.cfg.phase=1;S.session=null;save();render()}).catch(e=>{const m=$('#bkMsg');if(m)m.textContent='Nepavyko: '+e.message})});
 document.addEventListener('focusout',ev=>{
   const el=ev.target;if(el.id==='wnote'){const l=getLog(ymd(new Date()),el.dataset.day);l.note=el.value;save()}
 });
 render();
-const APP_VER='2.4.1';
+const APP_VER='2.5.0';
 let swReg=null,installEv=null,updReady=false;
 function showUpdate(){updReady=true;let b=$('#upd');if(!b){b=document.createElement('div');b.id='upd';b.setAttribute('role','status');document.body.appendChild(b)}b.innerHTML='<span>Yra nauja programėlės versija.</span><button class="primary" data-act="upd-go">Atnaujinti</button>'}
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
