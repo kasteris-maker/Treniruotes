@@ -105,9 +105,12 @@ label.f{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .hist:first-of-type{border-top:0}
 .hist .badge{align-self:flex-start;white-space:nowrap}
 .dayed{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;background:var(--surface)}
-.exed{display:grid;grid-template-columns:1fr 1fr 1fr 48px;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);align-items:end}
+.exed{display:grid;grid-template-columns:1fr 1fr 1fr 88px;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);align-items:end}
 .exed input{padding:8px}
 .exed .nn{grid-column:1/5}
+.addsel{margin-top:10px}
+.exbtns{display:flex;gap:4px}
+.exbtns button{min-width:40px;padding:0}
 .exed .mini{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
 .exed button{padding:0;min-height:42px}
 .exnote{grid-column:1/5}
@@ -377,9 +380,9 @@ function renderPlan(){
     h+='<details class="dayed"'+(openDays[d.id]?' open':'')+' data-day="'+d.id+'"><summary><span><b>'+esc(d.name)+'</b><small>'+(d.wd.length?d.wd.map(i=>WD[i]).join(', '):'Nepaskirta dienai')+' · '+d.exercises.length+' pratimai · '+esc(d.time||'')+'</small></span></summary><div class="row" style="margin-top:8px"><div class="grow"><label class="f" for="dn'+d.id+'">Treniruotės pavadinimas</label><input id="dn'+d.id+'" data-f="dname" data-d="'+d.id+'" value="'+esc(d.name)+'"></div><div style="width:110px"><label class="f" for="dt'+d.id+'">Laikas</label><input id="dt'+d.id+'" type="time" data-f="dtime" data-d="'+d.id+'" value="'+esc(d.time||'')+'"></div></div>';
     h+='<div class="chips" style="margin-top:10px">'+SH.map((s,i)=>'<button class="chip '+(d.wd.includes(i)?'on':'')+'" aria-pressed="'+d.wd.includes(i)+'" data-act="wd" data-d="'+d.id+'" data-w="'+i+'">'+s+'</button>').join('')+'</div>';
     d.exercises.forEach(e=>{
-      h+='<div class="exed">'+(e.code?'<span class="code" style="grid-column:1/5;justify-self:start">'+esc(e.code)+'</span>':'')+'<input class="nn" aria-label="Pratimas" placeholder="Pratimas" data-f="exname" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.name)+'"><label class="mini">Serijos<input inputmode="numeric" data-f="exsets" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.sets)+'"></label><label class="mini">Pakart.<input placeholder="–" data-f="exreps" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.reps)+'"></label><label class="mini">Min.<input inputmode="numeric" placeholder="–" data-f="exmins" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.mins||'')+'"></label><button class="danger" aria-label="Pašalinti pratimą" data-act="delex" data-d="'+d.id+'" data-e="'+e.id+'">×</button><input class="exnote" aria-label="Pastaba" placeholder="Pastaba (nebūtina)" data-f="exnote" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.note)+'"></div>';
+      h+='<div class="exed">'+(e.code?'<span class="code" style="grid-column:1/5;justify-self:start">'+esc(e.code)+'</span>':'')+'<input class="nn" aria-label="Pratimas" placeholder="Pratimas" data-f="exname" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.name)+'"><label class="mini">Serijos<input inputmode="numeric" data-f="exsets" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.sets)+'"></label><label class="mini">Pakart.<input placeholder="–" data-f="exreps" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.reps)+'"></label><label class="mini">Min.<input inputmode="numeric" placeholder="–" data-f="exmins" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.mins||'')+'"></label><span class="exbtns"><button aria-label="Perkelti aukštyn" data-act="mvex" data-dir="-1" data-d="'+d.id+'" data-e="'+e.id+'">↑</button><button class="danger" aria-label="Pašalinti pratimą" data-act="delex" data-d="'+d.id+'" data-e="'+e.id+'">×</button></span><input class="exnote" aria-label="Pastaba" placeholder="Pastaba (nebūtina)" data-f="exnote" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.note)+'"></div>';
     });
-    h+='<div class="row" style="margin-top:12px"><button data-act="addex" data-d="'+d.id+'">+ Pratimas</button><span class="grow"></span><button class="danger ghost" data-act="delday" data-d="'+d.id+'">Šalinti treniruotę</button></div></details>';
+    h+='<div class="row" style="margin-top:12px"><select class="addsel" aria-label="Pridėti pratimą" data-f="addex" data-d="'+d.id+'"><option value="">+ Pridėti pratimą…</option>'+Object.keys(LIB).map(c=>'<option value="'+c+'">'+c+' · '+esc(LIB[c].name)+'</option>').join('')+'<option value="_">Savas pratimas (be laikmačio)</option></select><span class="grow"></span><button class="danger ghost" data-act="delday" data-d="'+d.id+'">Šalinti treniruotę</button></div></details>';
   });
   h+='<button data-act="addday" style="width:100%;margin-bottom:16px">+ Nauja treniruotė</button>';
   h+='<div class="card"><h2>Importuoti savo planą</h2><p class="muted">Įklijuok tekstą. Antraštė su savaitės diena, po jos pratimai eilutėmis su brūkšneliu. Serijas rašyk kaip 3x12 arba 3x30 s.</p><textarea id="imp" placeholder="Pirmadienis - Viršutinė dalis 21:00&#10;- Atsispaudimai 4x10&#10;- Lenta 3x40 s (lėtai)&#10;&#10;Šeštadienis - Mobilumas&#10;- Klubų atidarymas 2x8"></textarea><div id="impMsg" class="muted" style="margin:6px 0"></div><button class="primary" data-act="import">Importuoti ir pakeisti planą</button></div>';
@@ -687,6 +690,7 @@ function onAct(el){
   if(a==='finish'){const l=getLog(ymd(new Date()),D.day);const n=$('#wnote');if(n)l.note=n.value;l.done=true;l.finishedAt=new Date().toISOString();save();stopRest();render();return}
   if(a==='reopen'){const l=S.logs[ymd(new Date())];if(l)l.done=false;save();render(true);return}
   if(a==='wd'){const d=findDay(D.d),w=+D.w;d.wd=d.wd.includes(w)?d.wd.filter(x=>x!==w):d.wd.concat(w).sort();save();render(true);return}
+  if(a==='mvex'){const d=findDay(D.d),i=d.exercises.findIndex(e=>e.id===D.e),j=i+(+D.dir);if(i>=0&&j>=0&&j<d.exercises.length){const t=d.exercises[i];d.exercises[i]=d.exercises[j];d.exercises[j]=t;save();render(true)}return}
   if(a==='addex'){findDay(D.d).exercises.push({id:uid(),name:'',sets:3,reps:'10',note:''});save();render(true);return}
   if(a==='delex'){const d=findDay(D.d);d.exercises=d.exercises.filter(e=>e.id!==D.e);save();render(true);return}
   if(a==='addday'){S.plan.days.push({id:uid(),name:'Nauja treniruotė',wd:[],time:'21:00',exercises:[]});save();render(true);return}
@@ -726,6 +730,7 @@ document.addEventListener('change',ev=>{
   if(f==='lead'){S.cfg.lead=+el.value;save();return}
   if(f==='duration'){S.cfg.duration=+el.value;save();return}
   if(f==='rest'){S.cfg.rest=+el.value;save();return}
+  if(f==='addex'){const d=findDay(el.dataset.d),c=el.value;if(!d||!c)return;const L=LIB[c];d.exercises.push(L?{id:d.id+c+uid(),code:c,name:L.name,sets:L.cyc,reps:'',mins:c==='M0'?1:2,note:''}:{id:uid(),name:'',sets:3,reps:'10',note:''});openDays[d.id]=true;save();render(true);return}
   if(f==='auvol'){Coach.cfg().vol=+el.value;save();return}
   if(f==='auvoice'){Coach.cfg().sel=el.value;save();Coach.preload();return}
   if(f==='start'){if(el.value){S.cfg.start=el.value;save()}return}
@@ -749,7 +754,7 @@ document.addEventListener('focusout',ev=>{
   const el=ev.target;if(el.id==='wnote'){const l=getLog(ymd(new Date()),el.dataset.day);l.note=el.value;save()}
 });
 render();
-const APP_VER='2.6.0';
+const APP_VER='2.6.1';
 let swReg=null,installEv=null,updReady=false;
 function showUpdate(){updReady=true;let b=$('#upd');if(!b){b=document.createElement('div');b.id='upd';b.setAttribute('role','status');document.body.appendChild(b)}b.innerHTML='<span>Yra nauja programėlės versija.</span><button class="primary" data-act="upd-go">Atnaujinti</button>'}
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
