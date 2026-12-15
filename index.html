@@ -528,9 +528,9 @@ function renderRem(){
   const au=Coach.cfg(),lt=Coach.ltVoices();let vs=[];try{vs=speechSynthesis.getVoices()}catch(e){}
   const tg=(k,l)=>'<div class="sw"><span>'+l+'</span><button class="chip '+(au[k]?'on':'')+'" aria-pressed="'+!!au[k]+'" data-act="au" data-k="'+k+'">'+(au[k]?'Įjungta':'Išjungta')+'</button></div>';
   h+=syncCard();
-  h+='<div class="card"><h2>Garsinis treneris</h2><p class="muted">'+(lt.length?'Rastas lietuviškas balsas: '+esc(lt[0].name)+'.':'Šiame įrenginyje lietuviško balso nerasta, todėl vietoje balso skambės garsiniai signalai. Android: Nustatymai → Kalba → Teksto į kalbą išvestis, įdiek lietuvių kalbą.')+'</p>'+tg('voice','Balsiniai pranešimai')+tg('beep','Garsiniai signalai')+('vibrate' in navigator?tg('vib','Vibracija'):'')+tg('silent','Tylus režimas')
+  h+='<div class="card"><h2>Garsinis treneris</h2><p class="muted">'+(lt.length?'Rastas įrenginio lietuviškas balsas: '+esc(lt[0].name)+'.':'Įrenginyje lietuviško balso nėra, todėl naudojamas programėlėje įrašytas lietuviškas balsas. Jis veikia ir be interneto.')+'</p>'+tg('voice','Balsiniai pranešimai')+tg('beep','Garsiniai signalai')+('vibrate' in navigator?tg('vib','Vibracija'):'')+tg('silent','Tylus režimas')
   +'<div class="sw"><label for="auVol">Garsumas</label><input id="auVol" type="range" min="0" max="1" step="0.1" value="'+au.vol+'" data-f="auvol" style="max-width:180px"></div>'
-  +'<label class="f" for="auVoice" style="margin-top:8px">Balsas</label><select id="auVoice" data-f="auvoice"><option value="">Automatinis (lietuviškas)</option>'+vs.map(v=>'<option value="'+esc(v.voiceURI)+'"'+(au.voiceURI===v.voiceURI?' selected':'')+'>'+esc(v.name)+' ('+esc(v.lang)+')</option>').join('')+'</select>'
+  +'<label class="f" for="auVoice" style="margin-top:8px">Balsas</label><select id="auVoice" data-f="auvoice"><option value="auto">Automatinis</option>'+Object.entries(Coach.PACKS).map(p=>'<option value="pack:'+p[0]+'"'+(au.sel==='pack:'+p[0]?' selected':'')+'>'+esc(p[1])+'</option>').join('')+vs.map(v=>'<option value="sys:'+esc(v.voiceURI)+'"'+(au.sel==='sys:'+v.voiceURI?' selected':'')+'>'+esc(v.name)+' ('+esc(v.lang)+')</option>').join('')+'</select>'
   +'<button style="margin-top:10px" data-act="autest">Išbandyti garsą</button></div>';
   h+='<div class="card"><h2>Apie</h2><div class="hist"><span>Versija</span><b>'+APP_VER+'</b></div><div class="hist"><span>Veikimas be interneto</span><b>'+(navigator.serviceWorker&&navigator.serviceWorker.controller?'paruoštas':'dar ne')+'</b></div><div class="hist"><span>Duomenų apsauga</span><span id="persistS" class="muted">tikrinama…</span></div><button style="margin-top:8px" data-act="persist">Apsaugoti duomenis nuo ištrynimo</button><p class="muted" style="margin-bottom:0">Duomenys saugomi tik šiame įrenginyje. Reguliariai pasidaryk atsarginę kopiją skyriuje „Planas“.</p></div>';
   setTimeout(()=>{try{navigator.storage.persisted().then(p=>{const e=$('#persistS');if(e)e.textContent=p?'įjungta':'neįjungta'})}catch(e){const x=$('#persistS');if(x)x.textContent='nepalaikoma'}},0);
@@ -661,7 +661,7 @@ function onAct(el){
   if(a==='wo-start'){woOpen(D.day);return}
   if(a==='unskip'){const l=S.logs[ymd(new Date())];if(l&&l.skips)delete l.skips[D.ex];save();render(true);return}
   if(a==='au'){const au=Coach.cfg();au[D.k]=!au[D.k];save();render(true);return}
-  if(a==='autest'){Coach.unlock();Coach.cue('start');setTimeout(()=>Coach.cue('switch'),1400);return}
+  if(a==='autest'){Coach.preload();setTimeout(()=>Coach.cue('tense'),400);setTimeout(()=>Coach.cue('switch'),2600);return}
   if(a==='upd-go'){if(swReg&&swReg.waiting)swReg.waiting.postMessage('SKIP_WAITING');else location.reload();return}
   if(a==='install'){if(installEv){installEv.prompt();installEv.userChoice.finally(()=>{installEv=null;render(true)})}return}
   if(a==='persist'){try{navigator.storage.persist().then(()=>render(true))}catch(e){}return}
@@ -727,7 +727,7 @@ document.addEventListener('change',ev=>{
   if(f==='duration'){S.cfg.duration=+el.value;save();return}
   if(f==='rest'){S.cfg.rest=+el.value;save();return}
   if(f==='auvol'){Coach.cfg().vol=+el.value;save();return}
-  if(f==='auvoice'){Coach.cfg().voiceURI=el.value;save();return}
+  if(f==='auvoice'){Coach.cfg().sel=el.value;save();Coach.preload();return}
   if(f==='start'){if(el.value){S.cfg.start=el.value;save()}return}
   if(f==='phase'){const v=+el.value;if(v>phase()){el.value=phase();phaseAsk(v);return}S.cfg.phase=v;save();return}
   const d=findDay(el.dataset.d);if(!d)return;
@@ -749,7 +749,7 @@ document.addEventListener('focusout',ev=>{
   const el=ev.target;if(el.id==='wnote'){const l=getLog(ymd(new Date()),el.dataset.day);l.note=el.value;save()}
 });
 render();
-const APP_VER='2.5.0';
+const APP_VER='2.6.0';
 let swReg=null,installEv=null,updReady=false;
 function showUpdate(){updReady=true;let b=$('#upd');if(!b){b=document.createElement('div');b.id='upd';b.setAttribute('role','status');document.body.appendChild(b)}b.innerHTML='<span>Yra nauja programėlės versija.</span><button class="primary" data-act="upd-go">Atnaujinti</button>'}
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){

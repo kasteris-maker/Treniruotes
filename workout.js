@@ -6,7 +6,9 @@
 const Coach=(()=>{
   const PHR={prep:'Pasiruošk.',start:'Pradedam.',tense:'Įtempk raumenis.',relax:'Atpalaiduok.',rest:'Poilsis.',switch:'Keisk ranką.',switchLeg:'Keisk koją.',next:'Kitas pratimas.',done:'Treniruotė baigta.'};
   const providers={};let ac=null,gain=null;
-  const cfg=()=>{S.cfg.audio=Object.assign({voice:true,beep:true,vib:true,silent:false,vol:.8,voiceURI:'',provider:'system',pack:''},S.cfg.audio||{});return S.cfg.audio};
+  const cfg=()=>{S.cfg.audio=Object.assign({voice:true,beep:true,vib:true,silent:false,vol:.8,voiceURI:'',sel:'auto'},S.cfg.audio||{});return S.cfg.audio};
+  const PACKS={'mb-lt1':'Įrašytas lietuviškas balsas 1','mb-lt2':'Įrašytas lietuviškas balsas 2'};
+  const bufs={};
   function unlock(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();gain=ac.createGain();gain.connect(ac.destination)}if(ac.state==='suspended')ac.resume()}catch(e){}}
   function tone(freq,dur,at){if(!ac)return;const c=cfg();try{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=freq;const t=ac.currentTime+(at||0);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.001,.35*c.vol),t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(gain);o.start(t);o.stop(t+dur+.02)}catch(e){}}
   const PATTERN={prep:[[660,.15]],start:[[880,.25]],tense:[[880,.25]],relax:[[520,.3]],rest:[[520,.3]],switch:[[700,.12],[900,.12,.18]],switchLeg:[[700,.12],[900,.12,.18]],next:[[660,.12],[660,.12,.18]],done:[[660,.15],[880,.15,.2],[1100,.3,.4]]};
@@ -15,24 +17,28 @@ const Coach=(()=>{
   function ltVoices(){try{return speechSynthesis.getVoices().filter(v=>/^lt/i.test(v.lang))}catch(e){return[]}}
   register('system',{
     available(){return 'speechSynthesis' in window},
-    pickVoice(){const c=cfg();let vs=[];try{vs=speechSynthesis.getVoices()}catch(e){}if(c.voiceURI){const v=vs.find(x=>x.voiceURI===c.voiceURI);if(v)return v}return vs.find(v=>/^lt/i.test(v.lang))||null},
+    pickVoice(){const c=cfg();let vs=[];try{vs=speechSynthesis.getVoices()}catch(e){}const uri=c.sel.indexOf('sys:')===0?c.sel.slice(4):c.voiceURI;if(uri){const v=vs.find(x=>x.voiceURI===uri);if(v)return v}return vs.find(v=>/^lt/i.test(v.lang))||null},
     canSpeak(){return this.available()&&!!this.pickVoice()},
     speak(key,text){const v=this.pickVoice();if(!v)return false;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.volume=cfg().vol;u.rate=1;speechSynthesis.speak(u);return true}catch(e){return false}}
   });
+  /* Lokalūs garso failai: audio/<paketas>/<raktas>.mp3. Naujas balsas (pvz. FRIDAY, JARVIS) = naujas aplankas + įrašas PACKS. */
+  function load(pack){Object.keys(PHR).forEach(k=>{const id=pack+'/'+k;if(bufs[id])return;bufs[id]='loading';fetch('audio/'+id+'.mp3').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>ac.decodeAudioData(a,ok,no))).then(b=>bufs[id]=b).catch(()=>delete bufs[id])})}
   register('files',{
-    canSpeak(){return !!cfg().pack},
-    speak(key){const c=cfg();try{const a=new Audio('audio/'+c.pack+'/'+key+'.mp3');a.volume=c.vol;a.play().catch(()=>beepFor(key));return true}catch(e){return false}}
+    canSpeak(pack){return !!PACKS[pack]},
+    speak(key,text,pack){unlock();if(!ac)return false;const b=bufs[pack+'/'+key];if(!b||b==='loading'){load(pack);return false}try{const src=ac.createBufferSource(),g=ac.createGain();g.gain.value=Math.min(1,cfg().vol*1.2);src.buffer=b;src.connect(g);g.connect(gain);src.start();return true}catch(e){return false}}
   });
+  function voicePlan(){const c=cfg();if(c.sel.indexOf('pack:')===0)return ['files',c.sel.slice(5)];if(c.sel.indexOf('sys:')===0)return ['system'];return providers.system.canSpeak()?['system']:['files','mb-lt1']}
+  function preload(){unlock();const v=voicePlan();if(v[0]==='files'&&ac)load(v[1])}
   function register(name,p){providers[name]=p}
   function cue(key,extra){
     const c=cfg();if(c.silent)return;
     let spoke=false;
-    if(c.voice){const p=providers[c.provider]||providers.system;if(p&&p.canSpeak())spoke=p.speak(key,(extra?extra+' ':'')+PHR[key])}
+    if(c.voice){const v=voicePlan(),p=providers[v[0]];if(p&&p.canSpeak(v[1]))spoke=p.speak(key,(extra?extra+' ':'')+PHR[key],v[1])}
     if(!spoke&&c.beep){unlock();beepFor(key)}
     vib(key==='done'?[200,100,200,100,300]:key==='tense'||key==='start'?[180]:[90])
   }
   function tick(){const c=cfg();if(c.silent||!c.beep)return;unlock();tone(1000,.07)}
-  return {PHR,register,cue,tick,unlock,cfg,ltVoices,providers};
+  return {PHR,PACKS,register,cue,tick,unlock,cfg,ltVoices,providers,preload,voicePlan};
 })();
 try{speechSynthesis.onvoiceschanged=()=>{if(typeof tab!=='undefined'&&tab==='rem')render(true)}}catch(e){}
 
@@ -122,7 +128,7 @@ function woLoop(){
   woUpdate();
 }
 function woStart(){
-  Coach.unlock();const ses=W.ses;
+  Coach.preload();const ses=W.ses;
   if(!ses.started){ses.started=true;woCueStep(null)}
   W.paused=false;W.away=false;W.t0=Date.now()-ses.el;W.last=Date.now();
   woWake(true);clearInterval(woTimer);woTimer=setInterval(woLoop,200);woSave();woDraw();
