@@ -190,6 +190,8 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--accent)}
 .bodymap{width:120px;flex:none}
 .wo-how .exanim{max-width:260px}
 #upd{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));max-width:696px;margin:0 auto;z-index:50;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;justify-content:space-between;animation:enter .25s var(--ease)}
+.btnlink{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;border-radius:12px;padding:10px 14px;text-decoration:none;font-weight:600;margin-top:8px}
+.btnlink.primary{background:var(--accent);color:var(--accent-ink)}
 </style>
 </head>
 <body>
@@ -249,7 +251,7 @@ function userPlan(){
 function defState(){return {plan:userPlan(),logs:{},cfg:{notify:false,lead:10,autoRest:false,rest:60,duration:10,start:ymd(new Date()),phase:1},notified:{},checks:[]}}
 let S;
 function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);const d=defState();const cf=Object.assign(d.cfg,o.cfg||{});if(!cf.phase)cf.phase=1;return {plan:o.plan||d.plan,logs:o.logs||{},cfg:cf,notified:o.notified||{},checks:o.checks||[],session:o.session||null}}}catch(e){}return defState()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(save._t);save._t=setTimeout(()=>{if(typeof syncBgData==='function'&&S.cfg.bg)syncBgData()},800)}
 S=load();
 function applyTheme(){const t=S.cfg.theme||'auto',r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#1c1e22':'#ffffff'}
 applyTheme();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme)}catch(e){}
@@ -530,7 +532,10 @@ function renderRem(){
   setTimeout(()=>{try{navigator.storage.persisted().then(p=>{const e=$('#persistS');if(e)e.textContent=p?'įjungta':'neįjungta'})}catch(e){const x=$('#persistS');if(x)x.textContent='nepalaikoma'}},0);
   h+='<div class="card"><h2>Į kalendorių</h2><p class="muted">Patikimiausias būdas. Kalendoriaus priminimas suveikia ir kai programėlė uždaryta, ir telefone, ir kompiuteryje. Failas sukuria kartojamus savaitinius įvykius pagal tavo planą.</p>';
   h+='<div class="row" style="margin:10px 0"><div class="grow"><label class="f" for="lead">Priminti prieš</label><select id="lead" data-f="lead">'+[0,5,10,30,60].map(n=>'<option value="'+n+'"'+(S.cfg.lead===n?' selected':'')+'>'+(n?n+' min.':'laiku')+'</option>').join('')+'</select></div><div class="grow"><label class="f" for="dur">Trukmė</label><select id="dur" data-f="duration">'+[10,15,30,45,60].map(n=>'<option value="'+n+'"'+(S.cfg.duration===n?' selected':'')+'>'+n+' min.</option>').join('')+'</select></div></div>';
-  h+='<button class="primary" data-act="ics" style="width:100%">Sukurti kalendoriaus failą (.ics)</button></div>';
+  h+=gcalLinks().map(g=>'<a class="btnlink primary" href="'+g.url+'" target="_blank" rel="noopener">Pridėti į Google kalendorių: '+esc(g.label)+'</a>').join('');
+  h+='<button data-act="ics" style="width:100%;margin-top:8px">Kalendoriaus failas (.ics) iPhone ir kompiuteriui</button><p class="muted" style="margin-bottom:0">Įvykiai kartojasi iki plano pabaigos ('+esc(fmtDate(planEnd()))+'). Pakeitęs laikus plane, pridėk iš naujo, o senus ištrink kalendoriuje.</p></div>';
+  const bgOK=!!(swReg&&'periodicSync' in swReg);
+  h+='<div class="card"><h2>Fono priminimas</h2><p class="muted">Android, įdiegtai programėlei. Telefonas maždaug kartą per dieną fone patikrina planą ir, jei šiandien treniruotė, parodo pranešimą. Tikslų laiką parenka naršyklė, todėl pagrindiniam priminimui naudok kalendorių.</p><div class="sw"><span>Fono priminimas '+(bgOK?'':'<span class="muted">(šiame įrenginyje nepalaikomas)</span>')+'</span><button class="chip '+(S.cfg.bg?'on':'')+'" data-act="bgrem" '+(bgOK?'':'disabled')+'>'+(S.cfg.bg?'Įjungta':'Išjungta')+'</button></div><div id="bgMsg" class="muted"></div></div>';
   h+='<div class="card"><h2>Naršyklės pranešimai</h2><p class="muted">Veikia, kol programėlė atidaryta fone. Uždarius telefone, naršyklė pranešimų nebesiųs, tam naudok kalendorių.</p>';
   h+='<div class="sw"><span>Pranešimai '+(perm==='denied'?'<span class="muted">(užblokuoti naršyklėje)</span>':perm==='unsupported'?'<span class="muted">(nepalaikomi)</span>':'')+'</span><button class="chip '+(S.cfg.notify?'on':'')+'" data-act="notify" '+(perm==='denied'||perm==='unsupported'?'disabled':'')+'>'+(S.cfg.notify?'Įjungta':'Išjungta')+'</button></div></div>';
   h+='<div class="card"><h2>Poilsio laikmatis</h2><div class="sw"><span>Paleisti po kiekvienos serijos</span><button class="chip '+(S.cfg.autoRest?'on':'')+'" data-act="autorest">'+(S.cfg.autoRest?'Įjungta':'Išjungta')+'</button></div><div class="row" style="margin-top:8px"><div class="grow"><label class="f" for="restS">Poilsio trukmė</label><select id="restS" data-f="rest">'+[30,45,60,90,120,180].map(n=>'<option value="'+n+'"'+(S.cfg.rest===n?' selected':'')+'>'+n+' s</option>').join('')+'</select></div></div></div>';
@@ -538,6 +543,23 @@ function renderRem(){
   return h;
 }
 function icsEsc(s){return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
+function planEnd(){return ymd(addDays(parseYmd(S.cfg.start),89))}
+function groupsByTime(){const g={};S.plan.days.forEach(d=>{if(!d.time||!d.wd.length)return;(g[d.time]=g[d.time]||{time:d.time,wd:[],days:[]});d.wd.forEach(w=>{g[d.time].wd.push(w);g[d.time].days.push([w,d])})});return Object.values(g)}
+function gcalLinks(){
+  const st=new Date(Math.max(parseYmd(S.cfg.start),parseYmd(ymd(new Date())))),until=planEnd().replace(/-/g,'');
+  return groupsByTime().map(g=>{
+    const wd=[...new Set(g.wd)].sort((a,b)=>a-b);let d=st;for(let i=0;i<7&&!wd.includes(wdOf(d));i++)d=addDays(d,1);
+    const tm=g.time.split(':').map(Number),a=new Date(d.getFullYear(),d.getMonth(),d.getDate(),tm[0],tm[1]),b=new Date(a.getTime()+S.cfg.duration*60000);
+    const f=x=>x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate())+'T'+pad(x.getHours())+pad(x.getMinutes())+'00';
+    const det=g.days.sort((x,y)=>x[0]-y[0]).map(p=>WD[p[0]]+': '+p[1].name+' ('+p[1].exercises.map(e=>e.code||e.name).join(', ')+')').join('\n')+'\n\nAtidaryk programėlę: '+location.href.split('#')[0];
+    const url='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Treniruotė · Užgrūdintas 2.0')+'&dates='+f(a)+'/'+f(b)+'&ctz='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Vilnius')+'&recur='+encodeURIComponent('RRULE:FREQ=WEEKLY;BYDAY='+wd.map(i=>ICSD[i]).join(',')+';UNTIL='+until+'T235959Z')+'&details='+encodeURIComponent(det);
+    return {url,label:(wd.length===7?'kasdien':wd.map(i=>SH[i]).join(', '))+' '+g.time};
+  });
+}
+function syncBgData(){
+  try{if(!('caches' in window))return;const data={on:!!S.cfg.bg,start:S.cfg.start,end:planEnd(),days:S.plan.days.map(d=>({wd:d.wd,time:d.time,name:d.name}))};
+    caches.open('trenas-data').then(c=>c.put('reminders.json',new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}})))}catch(e){}
+}
 function buildICS(){
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Treniruociu planas//LT','CALSCALE:GREGORIAN'];
   const t=new Date();
@@ -548,7 +570,7 @@ function buildICS(){
     const a=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate(),tm[0],tm[1]);
     const b=new Date(a.getTime()+S.cfg.duration*60000);
     const desc=d.exercises.map(e=>'• '+e.name+' '+fmtEx(e)).join('\n');
-    L.push('BEGIN:VEVENT','UID:'+d.id+'-'+w+'@treniruotes','DTSTAMP:'+stamp,'DTSTART:'+f(a),'DTEND:'+f(b),'RRULE:FREQ=WEEKLY;BYDAY='+ICSD[w],'SUMMARY:'+icsEsc('Treniruotė: '+d.name),'DESCRIPTION:'+icsEsc(desc),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('Treniruotė: '+d.name),'TRIGGER:-PT'+S.cfg.lead+'M','END:VALARM','END:VEVENT');
+    L.push('BEGIN:VEVENT','UID:'+d.id+'-'+w+'@treniruotes','DTSTAMP:'+stamp,'DTSTART:'+f(a),'DTEND:'+f(b),'RRULE:FREQ=WEEKLY;BYDAY='+ICSD[w]+';UNTIL='+planEnd().replace(/-/g,'')+'T235959Z','SUMMARY:'+icsEsc('Treniruotė: '+d.name),'DESCRIPTION:'+icsEsc(desc),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('Treniruotė: '+d.name),'TRIGGER:-PT'+S.cfg.lead+'M','END:VALARM','END:VEVENT');
   }));
   L.push('END:VCALENDAR');return L.join('\r\n');
 }
@@ -639,6 +661,13 @@ function onAct(el){
   if(a==='upd-go'){if(swReg&&swReg.waiting)swReg.waiting.postMessage('SKIP_WAITING');else location.reload();return}
   if(a==='install'){if(installEv){installEv.prompt();installEv.userChoice.finally(()=>{installEv=null;render(true)})}return}
   if(a==='persist'){try{navigator.storage.persist().then(()=>render(true))}catch(e){}return}
+  if(a==='bgrem'){
+    const m=t=>{const e=$('#bgMsg');if(e)e.textContent=t};
+    if(S.cfg.bg){S.cfg.bg=false;save();syncBgData();try{swReg.periodicSync.unregister('treniruote')}catch(e){}render(true);return}
+    Notification.requestPermission().then(p=>{if(p!=='granted'){m('Leisk pranešimus naršyklės nustatymuose.');return}
+      return navigator.permissions.query({name:'periodic-background-sync'}).then(st=>{if(st.state!=='granted'){m('Fono sinchronizacija leidžiama tik įdiegtai programėlei. Įdiek ją ir bandyk dar kartą.');return}
+        return swReg.periodicSync.register('treniruote',{minInterval:12*3600*1000}).then(()=>{S.cfg.bg=true;save();syncBgData();render(true)})})}).catch(()=>m('Nepavyko įjungti šiame įrenginyje.'));
+    return}
   if(a==='theme'){S.cfg.theme=D.v;save();applyTheme();render(true);return}
   if(a==='flag'){const l=getLog(ymd(new Date()),D.day);l[D.k]=!l[D.k];save();render(true);return}
   if(a==='pain'){const l=getLog(ymd(new Date()),D.day),f=D.f||'pain';l[f]=l[f]||{};l[f][D.w]=l[f][D.w]===+D.v?undefined:+D.v;save();render(true);return}
@@ -714,7 +743,7 @@ document.addEventListener('focusout',ev=>{
   const el=ev.target;if(el.id==='wnote'){const l=getLog(ymd(new Date()),el.dataset.day);l.note=el.value;save()}
 });
 render();
-const APP_VER='2.3.0';
+const APP_VER='2.4.0';
 let swReg=null,installEv=null,updReady=false;
 function showUpdate(){updReady=true;let b=$('#upd');if(!b){b=document.createElement('div');b.id='upd';b.setAttribute('role','status');document.body.appendChild(b)}b.innerHTML='<span>Yra nauja programėlės versija.</span><button class="primary" data-act="upd-go">Atnaujinti</button>'}
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
