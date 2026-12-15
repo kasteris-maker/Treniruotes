@@ -14,10 +14,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: one narrow column, bottom tab bar, big tap targets for sweaty hands. */
-:root{--bg:#f2f4f7;--surface:#fff;--ink:#14181f;--muted:#5d6676;--line:#dde1e8;--accent:#e2471f;--accent-ink:#fff;--ok:#1c8a6b;--soft:#e9ecf1;
+:root{--bg:#f2f4f7;--surface:#fff;--ink:#14181f;--muted:#5d6676;--line:#dde1e8;--accent:#e2471f;--accent-ink:#fff;--ok:#1c8a6b;--warn:#d9a400;--soft:#e9ecf1;
 --display:'Barlow Condensed','Arial Narrow',sans-serif;--body:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1217;--surface:#181c24;--ink:#eef1f6;--muted:#98a1b0;--line:#2a303b;--accent:#ff6a42;--accent-ink:#1a0a05;--ok:#3ccf9f;--soft:#222834;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f1217;--surface:#181c24;--ink:#eef1f6;--muted:#98a1b0;--line:#2a303b;--accent:#ff6a42;--accent-ink:#1a0a05;--ok:#3ccf9f;--soft:#222834;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1217;--surface:#181c24;--ink:#eef1f6;--muted:#98a1b0;--line:#2a303b;--accent:#ff6a42;--accent-ink:#1a0a05;--ok:#3ccf9f;--warn:#f2c230;--soft:#222834;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1217;--surface:#181c24;--ink:#eef1f6;--muted:#98a1b0;--line:#2a303b;--accent:#ff6a42;--accent-ink:#1a0a05;--ok:#3ccf9f;--warn:#f2c230;--soft:#222834;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
@@ -28,7 +28,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;l
 #app{max-width:720px;margin:0 auto;padding:16px 16px calc(150px + env(safe-area-inset-bottom));min-height:100%}
 .top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 0 14px}
 .top h1{font-size:34px;line-height:1}
-.top .date{color:var(--muted);font-size:14px;text-transform:capitalize}
+.top .date{color:var(--muted);font-size:14px;text-align:right}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .card h2{font-size:24px;margin-bottom:2px}
 .muted{color:var(--muted);font-size:14px}
@@ -52,6 +52,17 @@ label.f{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .bar>i{display:block;height:100%;background:var(--ok);width:0;transition:width .25s}
 .ex{border-top:1px solid var(--line);padding:12px 0}
 .ex:first-of-type{border-top:0}
+.ex.done .ex-h b{color:var(--ok)}
+.ex.done{box-shadow:inset 3px 0 0 var(--ok);padding-left:10px}
+.ex.skip{box-shadow:inset 3px 0 0 var(--warn);padding-left:10px}
+.ex.skip .ex-h b,.ex.skip .ex-h span{text-decoration:line-through;color:var(--muted)}
+.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.badge.ok{background:var(--ok);color:var(--bg)}
+.badge.warn{background:var(--warn);color:#1a1400}
+.banner.warn{background:color-mix(in srgb,var(--warn) 22%,var(--surface));color:var(--ink)}
+.heat i.pre{background:transparent;border:1px dashed var(--line)}
+.cond{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:15px}
+.cond input{width:22px;height:22px;min-height:0;flex:none;margin-top:2px}
 .ex-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .ex-h b{font-size:17px}
 .ex-h span{font-family:var(--display);font-size:22px;font-weight:600;white-space:nowrap}
@@ -157,18 +168,30 @@ const WEEK=[
 function userPlan(){
   return {name:'Užgrūdintas 2.0',days:WEEK.map((w,i)=>({id:'d'+i,name:w[0],wd:[i],time:'18:00',exercises:w[1].map(b=>{const L=LIB[b[0]];return {id:'d'+i+b[0]+uid(),code:b[0],name:L.name,sets:L.cyc,reps:'',mins:b[1],note:''}})}))};
 }
-function defState(){return {plan:userPlan(),logs:{},cfg:{notify:false,lead:10,autoRest:false,rest:60,duration:10,start:ymd(new Date()),phase:0},notified:{},checks:[]}}
+function defState(){return {plan:userPlan(),logs:{},cfg:{notify:false,lead:10,autoRest:false,rest:60,duration:10,start:ymd(new Date()),phase:1},notified:{},checks:[]}}
 let S;
-function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);const d=defState();return {plan:o.plan||d.plan,logs:o.logs||{},cfg:Object.assign(d.cfg,o.cfg||{}),notified:o.notified||{},checks:o.checks||[]}}}catch(e){}return defState()}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);const d=defState();const cf=Object.assign(d.cfg,o.cfg||{});if(!cf.phase)cf.phase=1;return {plan:o.plan||d.plan,logs:o.logs||{},cfg:cf,notified:o.notified||{},checks:o.checks||[]}}}catch(e){}return defState()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 S=load();
 
 let tab='today';
 const TABS=[['today','Šiandien'],['plan','Planas'],['prog','Progresas'],['rem','Priminimai']];
 function fmtEx(e){if(e.mins)return e.mins+' min';return e.reps?e.sets+' × '+e.reps:e.sets+' serij.'}
+function cap(t){return t.charAt(0).toUpperCase()+t.slice(1)}
+function fmtDate(k){return parseYmd(k).toLocaleDateString('lt-LT',{month:'long',day:'numeric'})}
+function fmtToday(d){return cap(d.toLocaleDateString('lt-LT',{weekday:'long'}))+', '+d.toLocaleDateString('lt-LT',{month:'long',day:'numeric'})}
+function phaseAsk(to){
+  to=to||phase()+1;
+  const c=['Bent savaitę atlikau pratimus be naujo sąnario skausmo, tinimo ar pablogėjimo kitą rytą.','Išlaikau įtampą nekompensuodamas judesio ir nesulaikydamas kvėpavimo.','Dėl kelio ir peties didesnio krūvio gavau specialisto įvertinimą.'];
+  $('#modalHost').innerHTML='<div class="modal" role="dialog" aria-modal="true" aria-label="Pereiti į kitą etapą"><div class="box"><h2>Pereiti į '+to+' etapą?</h2><p class="muted">'+PH[to-1][0]+' s įtampa / '+PH[to-1][1]+' s poilsis. Pažymėk, kas tiesa:</p>'+c.map((t,i)=>'<label class="cond"><input type="checkbox" id="pc'+i+'">'+esc(t)+'</label>').join('')+'<div class="row" style="margin-top:10px"><button class="primary" id="pcok" data-act="phase-go" data-to="'+to+'" disabled>Pereiti</button><span class="grow"></span><button data-act="m-close">Likti '+phase()+' etape</button></div></div></div>';
+  $('#modalHost').querySelectorAll('input').forEach(x=>x.addEventListener('change',()=>{$('#pcok').disabled=![0,1,2].every(i=>$('#pc'+i).checked)}));
+}
 const PH=[[15,45],[20,40],[25,35],[30,30]];
-function dayNo(){return Math.floor((parseYmd(ymd(new Date()))-parseYmd(S.cfg.start))/86400000)+1}
-function phase(){if(S.cfg.phase)return S.cfg.phase;const n=dayNo();return n<=14?1:n<=30?2:n<=56?3:4}
+function dayDiff(a,b){return Math.round((parseYmd(b)-parseYmd(a))/86400000)}
+function dayNo(){return dayDiff(S.cfg.start,ymd(new Date()))+1}
+const PH_START=[1,15,31,57];
+function phase(){return Math.min(4,Math.max(1,S.cfg.phase||1))}
+function phaseDue(){const p=phase();return p<4&&dayNo()>=PH_START[p]&&S.cfg.phaseSnooze!==ymd(new Date())}
 function shortOf(e){const L=LIB[e.code];if(!L)return fmtEx(e);if(e.code==='A1'){const p=PH[phase()-1];return p[0]+' s įtampa / '+p[1]+' s poilsis × 2'}return L.short}
 function stepsFor(e,day){
   const L=LIB[e.code]||{},m=L.mode,steps=[];
@@ -194,9 +217,11 @@ function renderToday(){
   const log=S.logs[key];
   let day=log&&S.plan.days.find(d=>d.id===log.dayId);
   if(!day)day=sched[0]||null;
-  const dateStr=now.toLocaleDateString('lt-LT',{weekday:'long',day:'numeric',month:'long'});
+  const dateStr=fmtToday(now);
   const n=dayNo(),ph=phase(),p=PH[ph-1];
   let h='<div class="top"><h1>Šiandien</h1><span class="date">'+esc(dateStr)+'</span></div>';
+  if(n<1)h+='<div class="banner">Planas prasidės po '+(1-n)+' d. ('+esc(fmtDate(S.cfg.start))+'). Pradžios datą keisk skyriuje „Planas“.</div>';
+  if(n>=1&&phaseDue())h+='<div class="banner warn">Pagal kalendorių galimas '+(ph+1)+' etapas ('+PH[ph][0]+' s / '+PH[ph][1]+' s). Pereik tik jei tenkinamos plano sąlygos.<div class="row" style="margin-top:8px"><button class="primary" data-act="phase-ask">Peržiūrėti sąlygas</button><button class="ghost" data-act="phase-snooze">Ne šiandien</button></div></div>';
   if(S.plan.name==='Užgrūdintas 2.0'&&n>=1)h+='<div class="banner"><b style="color:var(--ink)">'+(n>90?'90 dienų baigta':'Diena '+n+' iš 90')+'</b> · '+ph+' etapas: '+p[0]+' s įtampa / '+p[1]+' s poilsis'+(ph===4?'. Daugiau krūvio tik įvertinus sąnarius.':'')+'</div>';
   if(!day){
     h+='<div class="card"><h2>Poilsio diena</h2><p class="muted">Šiandien treniruotės neplanuotos.</p></div>';
@@ -208,16 +233,17 @@ function renderToday(){
   const total=act.reduce((a,e)=>a+Number(e.sets||0),0);
   const cnt=L0?act.reduce((a,e)=>a+((L0.sets[e.id]||[]).filter(Boolean).length),0):0;
   const pct=total?Math.round(cnt/total*100):0;
-  const mins=day.exercises.reduce((a,e)=>a+(e.mins||0),0);
+  const mins=act.reduce((a,e)=>a+(e.mins||0),0),allMins=day.exercises.reduce((a,e)=>a+(e.mins||0),0),nSk=day.exercises.length-act.length;
   if(sched.length>1||(sched.length&&!sched.find(d=>d.id===day.id))){
     h+='<div class="chips" style="margin-bottom:10px">'+S.plan.days.filter(d=>sched.includes(d)||d.id===day.id).map(d=>'<button class="chip '+(d.id===day.id?'on':'')+'" data-act="pick" data-id="'+d.id+'">'+esc(d.name)+'</button>').join('')+'</div>';
   }
-  h+='<div class="card"><h2>'+esc(day.name)+'</h2><div class="muted">'+day.exercises.length+' blokai'+(mins?' · '+mins+' min':'')+(day.time?' · '+esc(day.time):'')+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="muted">'+cnt+' / '+total+' atlikta</div></div>';
+  h+='<div class="card"><h2>'+esc(day.name)+'</h2><div class="muted">'+act.length+' blokai'+(mins?' · '+mins+' min':'')+(nSk?' · <span style="color:var(--ink)">praleista '+nSk+' ('+(allMins-mins)+' min)</span>':'')+(day.time?' · '+esc(day.time):'')+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="muted">'+cnt+' / '+total+' atlikta</div></div>';
   h+='<div class="card"><div class="muted" style="margin-bottom:6px">Šiandien</div><div class="chips"><button class="chip '+(L0&&L0.knee?'on':'')+'" aria-pressed="'+!!(L0&&L0.knee)+'" data-act="flag" data-day="'+day.id+'" data-k="knee">Kelis patinęs</button><button class="chip '+(L0&&L0.shoulder?'on':'')+'" aria-pressed="'+!!(L0&&L0.shoulder)+'" data-act="flag" data-day="'+day.id+'" data-k="shoulder">Petys skauda</button></div>'+((L0&&(L0.knee||L0.shoulder))?'<div class="note" style="margin-top:8px">Atitinkami pratimai praleisti pagal planą. Pakeisk juos ramiu kvėpavimu arba poilsiu.</div>':'')+'</div>';
   h+='<div class="card">';
   day.exercises.forEach(e=>{
     const L=LIB[e.code]||{},st=(L0&&L0.sets[e.id])||[],sk=skipped(e,L0);
-    h+='<div class="ex" style="'+(sk?'opacity:.45':'')+'"><div class="ex-h"><b>'+(e.code?'<span class="code">'+esc(e.code)+'</span>':'')+esc(e.name)+'</b><span>'+(e.mins?e.mins+' min':esc(fmtEx(e)))+'</span></div><div class="note">'+(sk?'Praleista: '+(L.knee&&L0.knee?'kelis patinęs':'petys skauda'):esc(shortOf(e)))+'</div>';
+    const exDone=!sk&&Number(e.sets||0)>0&&st.filter(Boolean).length>=Number(e.sets||0);
+    h+='<div class="ex'+(sk?' skip':exDone?' done':'')+'"><div class="ex-h"><b>'+(e.code?'<span class="code">'+esc(e.code)+'</span>':'')+esc(e.name)+'</b><span>'+(e.mins?e.mins+' min':esc(fmtEx(e)))+'</span></div><div class="note">'+(sk?'<span class="badge warn" style="margin-left:0">Praleista</span> '+(L.knee&&L0.knee?'kelis patinęs':'petys skauda'):(exDone?'<span class="badge ok" style="margin-left:0">✓ Atlikta</span> ':'')+esc(shortOf(e)))+'</div>';
     if(!sk){
       h+='<div class="sets">';
       for(let i=0;i<Number(e.sets||0);i++)h+='<button class="set '+(st[i]?'on':'')+'" aria-pressed="'+(!!st[i])+'" aria-label="'+esc(e.name)+', '+(Number(e.sets)>1?'ciklas '+(i+1):'atlikta')+'" data-act="set" data-day="'+day.id+'" data-ex="'+e.id+'" data-i="'+i+'">'+(Number(e.sets)>1?(i+1):'✓')+'</button>';
@@ -238,7 +264,7 @@ function renderToday(){
 /* ---------- Plan ---------- */
 function renderPlan(){
   let h='<div class="top"><h1>Planas</h1></div>';
-  h+='<div class="card"><h2>'+esc(S.plan.name||'Mano planas')+'</h2><div class="row" style="margin-top:8px"><div class="grow"><label class="f" for="cstart">Plano pradžia (1 diena)</label><input id="cstart" type="date" data-f="start" value="'+esc(S.cfg.start)+'"></div><div class="grow"><label class="f" for="cphase">Etapas</label><select id="cphase" data-f="phase">'+[[0,'Automatinis pagal dieną'],[1,'1: 15 s / 45 s'],[2,'2: 20 s / 40 s'],[3,'3: 25 s / 35 s'],[4,'4: 30 s / 30 s']].map(o=>'<option value="'+o[0]+'"'+(S.cfg.phase===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div></div><p class="muted" style="margin-bottom:0">Pereik į kitą etapą tik jei savaitę nebuvo naujo skausmo ar tinimo, laikai įtampą nekompensuodamas, o dėl kelio ir peties turi specialisto įvertinimą.</p></div>';
+  h+='<div class="card"><h2>'+esc(S.plan.name||'Mano planas')+'</h2><div class="row" style="margin-top:8px"><div class="grow"><label class="f" for="cstart">Plano pradžia (1 diena)</label><input id="cstart" type="date" data-f="start" value="'+esc(S.cfg.start)+'"></div><div class="grow"><label class="f" for="cphase">Etapas (keičiamas tik rankiniu būdu)</label><select id="cphase" data-f="phase">'+[[1,'1: 15 s / 45 s'],[2,'2: 20 s / 40 s'],[3,'3: 25 s / 35 s'],[4,'4: 30 s / 30 s']].map(o=>'<option value="'+o[0]+'"'+(S.cfg.phase===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div></div><p class="muted" style="margin-bottom:0">Pereik į kitą etapą tik jei savaitę nebuvo naujo skausmo ar tinimo, laikai įtampą nekompensuodamas, o dėl kelio ir peties turi specialisto įvertinimą.</p></div>';
   S.plan.days.forEach(d=>{
     h+='<div class="dayed"><div class="row"><div class="grow"><label class="f" for="dn'+d.id+'">Treniruotės pavadinimas</label><input id="dn'+d.id+'" data-f="dname" data-d="'+d.id+'" value="'+esc(d.name)+'"></div><div style="width:110px"><label class="f" for="dt'+d.id+'">Laikas</label><input id="dt'+d.id+'" type="time" data-f="dtime" data-d="'+d.id+'" value="'+esc(d.time||'')+'"></div></div>';
     h+='<div class="chips" style="margin-top:10px">'+SH.map((s,i)=>'<button class="chip '+(d.wd.includes(i)?'on':'')+'" aria-pressed="'+d.wd.includes(i)+'" data-act="wd" data-d="'+d.id+'" data-w="'+i+'">'+s+'</button>').join('')+'</div>';
@@ -294,6 +320,7 @@ function streak(){
     const planned=S.plan.days.some(x=>x.wd.includes(w));
     const fin=S.logs[k]&&S.logs[k].done;
     if(fin){n++;continue}
+    if(k<S.cfg.start)break;
     if(i===0)continue;
     if(!planned)continue;
     break;
@@ -318,11 +345,12 @@ function renderProg(){
   for(let c=0;c<12;c++)for(let r=0;r<7;r++){
     const d=addDays(start,c*7+r),k=ymd(d);let cls='';
     if(d>today&&k!==ymd(today))cls='fut';
+    else if(k<S.cfg.start&&!(S.logs[k]&&S.logs[k].done))cls='pre';
     else if(S.logs[k]&&S.logs[k].done)cls='done';
     else if(S.plan.days.some(x=>x.wd.includes(r))&&k!==ymd(today))cls='miss';
     cells+='<i class="'+cls+'" title="'+k+'"></i>';
   }
-  h+='<div class="card"><h2>Paskutinės 12 savaičių</h2><div class="heat">'+cells+'</div><div class="legend"><span><i style="background:var(--ok)"></i>atlikta</span><span><i style="background:transparent;border:1.5px solid var(--accent)"></i>praleista</span><span><i></i>poilsis</span></div></div>';
+  h+='<div class="card"><h2>Paskutinės 12 savaičių</h2><div class="heat">'+cells+'</div><div class="legend"><span><i style="background:var(--ok)"></i>atlikta</span><span><i style="background:transparent;border:1.5px solid var(--accent)"></i>praleista</span><span><i></i>poilsis</span><span><i style="background:transparent;border:1px dashed var(--line)"></i>iki pradžios</span></div></div>';
   // per exercise
   const per={};const cut=ymd(addDays(today,-30));
   fin.filter(k=>k>=cut).forEach(k=>{const l=S.logs[k];const d=S.plan.days.find(x=>x.id===l.dayId);if(!d)return;d.exercises.forEach(e=>{const n=(l.sets[e.id]||[]).filter(Boolean).length;if(n)per[e.name]=(per[e.name]||0)+n})});
@@ -330,7 +358,7 @@ function renderProg(){
   if(pe.length)h+='<div class="card"><h2>Atlikta per 30 dienų</h2>'+pe.map(p=>'<div class="hist"><span>'+esc(p[0])+'</span><b>'+p[1]+'</b></div>').join('')+'</div>';
   // progression
   const n=dayNo(),ph=phase();
-  h+='<div class="card"><h2>90 dienų progresija</h2><div class="muted">'+(n>=1?(n>90?'Planas baigtas':'Diena '+n+' iš 90'):'Planas dar nepradėtas')+'</div><div class="bar"><i style="width:'+Math.max(0,Math.min(100,Math.round(n/90*100)))+'%"></i></div>'+[['1–14 d.','15 s / 45 s','Technika, reakcijos patikrinimas'],['15–30 d.','20 s / 40 s','Didesnė ištvermė'],['31–56 d.','25 s / 35 s','Jėgos didinimas pagal toleranciją'],['57–90 d.','30 s / 30 s','Daugiau pasipriešinimo, tik įvertinus sąnarius']].map((r,i)=>'<div class="hist"><span><b>'+r[0]+'</b> · '+r[1]+'<div class="note">'+r[2]+'</div></span><span class="muted">'+(i+1===ph?'dabar':'')+'</span></div>').join('')+'</div>';
+  h+='<div class="card"><h2>90 dienų progresija</h2><div class="muted">'+(n>=1?(n>90?'Planas baigtas':'Diena '+n+' iš 90'):'Prasidės po '+(1-n)+' d.')+' · dabar '+ph+' etapas'+'</div><div class="bar"><i style="width:'+Math.max(0,Math.min(100,Math.round(n/90*100)))+'%"></i></div>'+[['1–14 d.','15 s / 45 s','Technika, reakcijos patikrinimas'],['15–30 d.','20 s / 40 s','Didesnė ištvermė'],['31–56 d.','25 s / 35 s','Jėgos didinimas pagal toleranciją'],['57–90 d.','30 s / 30 s','Daugiau pasipriešinimo, tik įvertinus sąnarius']].map((r,i)=>'<div class="hist"><span><b>'+r[0]+'</b> · '+r[1]+'<div class="note">'+r[2]+'</div></span>'+(i+1===ph?'<span class="badge ok">dabar</span>':'<span></span>')+'</div>').join('')+'</div>';
   // checks
   h+='<div class="card"><h2>Patikra kas 14 dienų</h2><div class="row"><div class="grow"><label class="f" for="chd">Data</label><input id="chd" type="date" value="'+ymd(today)+'"></div><div class="grow"><label class="f" for="chw">Liemuo / svoris (nebūtina)</label><input id="chw" placeholder="pvz. 84 kg"></div></div><label class="f" for="chn" style="margin-top:8px">Peties judesys, nugara, kelis</label><input id="chn" placeholder="Kaip jaučiasi?"><div id="chMsg" class="muted"></div><button data-act="chk-add" style="margin-top:8px">Išsaugoti</button>'+S.checks.map((c,i)=>'<div class="hist"><span><b>'+parseYmd(c.date).toLocaleDateString('lt-LT',{day:'numeric',month:'short'})+'</b>'+(c.w?' · '+esc(c.w):'')+'<div class="note">'+esc(c.n)+'</div></span><button class="ghost danger" aria-label="Šalinti" data-act="chk-del" data-i="'+i+'">×</button></div>').join('')+'</div>';
   // history
@@ -444,6 +472,9 @@ function onAct(el){
   if(a==='seq'){
     const d=findDay(D.day),e=d.exercises.find(x=>x.id===D.ex),k=ymd(new Date());
     startSeq(stepsFor(e,d),()=>{const l=getLog(k,D.day);l.sets[e.id]=Array.from({length:Number(e.sets||1)},()=>true);l.done=false;save();render(true)});return}
+  if(a==='phase-ask'){phaseAsk();return}
+  if(a==='phase-snooze'){S.cfg.phaseSnooze=ymd(new Date());save();render(true);return}
+  if(a==='phase-go'){S.cfg.phase=+D.to;save();closeModal();render(true);return}
   if(a==='flag'){const l=getLog(ymd(new Date()),D.day);l[D.k]=!l[D.k];save();render(true);return}
   if(a==='pain'){const l=getLog(ymd(new Date()),D.day);l.pain=l.pain||{};l.pain[D.w]=l.pain[D.w]===+D.v?undefined:+D.v;save();render(true);return}
   if(a==='resetplan'){if(!confirm('Pakeisti dabartinį planą pradiniu Užgrūdintas 2.0?'))return;S.plan=userPlan();save();render();return}
@@ -493,7 +524,7 @@ document.addEventListener('change',ev=>{
   if(f==='duration'){S.cfg.duration=+el.value;save();return}
   if(f==='rest'){S.cfg.rest=+el.value;save();return}
   if(f==='start'){if(el.value){S.cfg.start=el.value;save()}return}
-  if(f==='phase'){S.cfg.phase=+el.value;save();return}
+  if(f==='phase'){const v=+el.value;if(v>phase()){el.value=phase();phaseAsk(v);return}S.cfg.phase=v;save();return}
   const d=findDay(el.dataset.d);if(!d)return;
   if(f==='dname')d.name=el.value.trim()||'Treniruotė';
   else if(f==='dtime')d.time=el.value;
