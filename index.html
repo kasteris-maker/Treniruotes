@@ -182,6 +182,10 @@ body.wo-open{overflow:hidden}
 .wo-sum b{display:block;font-family:var(--display);font-size:32px}
 .wo-sum span{font-size:13px;color:var(--muted)}
 input[type=range]{padding:0;min-height:36px;accent-color:var(--accent)}
+.exanim,.exstatic{display:block;width:100%;max-width:320px;margin:8px auto;background:#f4f5f7;border-radius:12px}
+.muscles{display:flex;gap:12px;align-items:center;margin-top:8px}
+.bodymap{width:120px;flex:none}
+.wo-how .exanim{max-width:260px}
 </style>
 </head>
 <body>
@@ -190,6 +194,8 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--accent)}
 <nav class="tabs" aria-label="Skyriai"><div id="tabs"></div></nav>
 <div id="modalHost"></div>
 
+<script src="media.js"></script>
+<script src="workout.js"></script>
 <script>
 'use strict';
 const WD=['Pirmadienis','Antradienis','Trečiadienis','Ketvirtadienis','Penktadienis','Šeštadienis','Sekmadienis'];
@@ -321,7 +327,7 @@ function renderToday(){
       h+='<div class="sets">';
       for(let i=0;i<Number(e.sets||0);i++)h+='<button class="set '+(st[i]?'on':'')+'" aria-pressed="'+(!!st[i])+'" aria-label="'+esc(e.name)+', '+(Number(e.sets)>1?'ciklas '+(i+1):'atlikta')+'" data-act="set" data-day="'+day.id+'" data-ex="'+e.id+'" data-i="'+i+'">'+(Number(e.sets)>1?(i+1):'✓')+'</button>';
       h+='<button class="timerbtn" data-act="seq" data-day="'+day.id+'" data-ex="'+e.id+'">Laikmatis</button></div>';
-      if(L.do)h+='<details><summary>Kaip atlikti</summary><div class="how"><p><b>Pradinė padėtis.</b> '+esc(L.start)+'</p><p><b>Atlikimas.</b> '+esc(L.do)+'</p><p><b>Kur jausti.</b> '+esc(L.feel)+'</p><p><b>Venk.</b> '+esc(L.avoid)+'</p><p><b>Dozė.</b> '+esc(L.dose)+'</p></div></details>';
+      if(L.do)h+='<details><summary>Kaip atlikti</summary><div class="how"><p><b>Pradinė padėtis.</b> '+esc(L.start)+'</p><p><b>Atlikimas.</b> '+esc(L.do)+'</p><p><b>Kur jausti.</b> '+esc(L.feel)+'</p><p><b>Dažniausios klaidos.</b> '+esc(L.avoid)+'</p><p><b>Dozė.</b> '+esc(L.dose)+'</p>'+(typeof mediaFor==='function'?mediaFor(e.code):'')+'</div></details>';
     }
     h+='</div>';
   });
@@ -635,6 +641,5 @@ document.addEventListener('focusout',ev=>{
 render();
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 </script>
-<script src="workout.js"></script>
 </body>
 </html>

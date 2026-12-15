@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 170" role="img" aria-label="Dubens tiltelis: pradinė ir viršutinė padėtis">
+<style>.b{stroke:#5a606a;stroke-width:9;stroke-linecap:round;fill:none}.u{stroke:#5a606a;stroke-width:9;stroke-linecap:round;fill:none;opacity:.28}.f{fill:#5a606a}</style>
+<rect x="8" y="152" width="224" height="6" rx="3" fill="#c9cdd3"/>
+<circle class="f" cx="34" cy="132" r="13"/>
+<line class="b" x1="56" y1="140" x2="112" y2="148" style="stroke-width:6;opacity:.5"/>
+<polyline class="u" points="56,140 130,140 176,92"/>
+<polyline class="b" points="56,140 130,104 176,92 186,146"/>
+<line class="b" x1="186" y1="148" x2="204" y2="148"/>
+<ellipse cx="130" cy="104" rx="16" ry="10" fill="#ff8a2b" opacity=".85"/>
+<path d="M150 136 v-22 m-6 8 l6-8 l6 8" stroke="#1d8a5a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

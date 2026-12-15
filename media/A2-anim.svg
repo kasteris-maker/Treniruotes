@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 170" role="img" aria-label="Dubens tiltelis: dubuo lėtai pakyla ir nusileidžia">
+<style>.b{stroke:#5a606a;stroke-width:9;stroke-linecap:round;fill:none}.g{fill:#ff8a2b;opacity:.85}.f{fill:#5a606a}</style>
+<rect x="8" y="152" width="224" height="6" rx="3" fill="#c9cdd3"/>
+<circle class="f" cx="34" cy="132" r="13"/>
+<line class="b" x1="56" y1="140" x2="112" y2="148" style="stroke-width:6;opacity:.5"/>
+<line class="b" x1="56" y1="140" x2="130" y2="140">
+ <animate attributeName="y2" values="140;140;104;104;140" keyTimes="0;.2;.45;.75;1" dur="5s" repeatCount="indefinite"/>
+</line>
+<line class="b" x1="130" y1="140" x2="176" y2="92">
+ <animate attributeName="y1" values="140;140;104;104;140" keyTimes="0;.2;.45;.75;1" dur="5s" repeatCount="indefinite"/>
+</line>
+<line class="b" x1="176" y1="92" x2="186" y2="146"/>
+<line class="b" x1="186" y1="148" x2="204" y2="148"/>
+<ellipse class="g" cx="130" cy="140" rx="16" ry="10">
+ <animate attributeName="cy" values="140;140;104;104;140" keyTimes="0;.2;.45;.75;1" dur="5s" repeatCount="indefinite"/>
+</ellipse>
+<path d="M150 70 v-26 m-7 9 l7-9 l7 9" stroke="#1d8a5a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;.2;.45;.5;1" dur="5s" repeatCount="indefinite"/>
+</path>
+</svg>
