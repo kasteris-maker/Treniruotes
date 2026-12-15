@@ -5,9 +5,8 @@
    aplanke media/ ir talpinami service worker'iu, todėl veikia be interneto.
    Naujam pratimui: įdėk media/<KODAS>.svg ir media/<KODAS>-anim.svg,
    tada pridėk įrašą į MEDIA. */
-const MEDIA={
-  A2:{img:'media/A2.svg',anim:'media/A2-anim.svg'}
-};
+const MEDIA_CODES=['A1','A2','A3','B1','B2','B3','C1','C2','C3','M0','M1','M2','M3','M4','M5','BR'];
+const MEDIA={};MEDIA_CODES.forEach(c=>MEDIA[c]={img:'media/'+c+'.svg',anim:'media/'+c+'-anim.svg'});
 const MUSCLES={A1:['core'],A2:['glutes','hams'],A3:['core','hips'],B1:['biceps'],B2:['forearm'],B3:['upper'],C1:['quads'],C2:['calves'],C3:['glutes'],M0:['quads','calves'],M1:['shoulder'],M2:['upper'],M3:['lower','hips'],M4:['calves'],M5:['hips']};
 const MUSCLE_LT={core:'pilvo ir liemens raumenys',glutes:'sėdmenys',hams:'šlaunų užpakalinė dalis',hips:'klubai',biceps:'bicepsas',forearm:'dilbis ir plaštaka',upper:'viršutinė nugara, mentės',quads:'šlaunų priekis',calves:'blauzdos',shoulder:'petys',lower:'juosmuo'};
 function bodyMap(m){
