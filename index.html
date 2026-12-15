@@ -147,6 +147,41 @@ details.dayed>summary small{color:var(--muted);font-size:13px;display:block}
 button.danger{color:var(--danger)}
 .heat i.miss{border-color:var(--danger)}
 .chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+#wo{position:fixed;inset:0;z-index:40;background:var(--bg);animation:enter .2s var(--ease)}
+body.wo-open{overflow:hidden}
+.wo-wrap{height:100%;display:flex;flex-direction:column;max-width:720px;margin:0 auto;padding-top:env(safe-area-inset-top)}
+.wo-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px}
+.wo-top b{font-family:var(--display);font-size:20px;font-variant-numeric:tabular-nums}
+.wo-x{width:48px;height:48px;padding:0;font-size:26px;border-radius:50%}
+.wo-scroll{flex:1;overflow:auto;padding:8px 16px 12px;display:flex;flex-direction:column;gap:12px}
+.wo-ex{display:flex;align-items:center;gap:4px}
+.wo-ex h2{font-size:28px;line-height:1.1}
+.wo-pill{align-self:flex-start;font-weight:600;font-size:15px;padding:6px 14px;border-radius:999px;background:var(--soft)}
+.ph-tense .wo-pill{background:var(--accent);color:var(--accent-ink)}
+.ph-move .wo-pill{background:var(--ok);color:var(--bg)}
+.ph-rest .wo-pill{background:color-mix(in srgb,var(--ok) 20%,var(--surface))}
+.wo-side{font-family:var(--display);font-size:22px;font-weight:700;color:var(--accent)}
+.wo-ring{position:relative;width:min(62vw,260px);aspect-ratio:1;align-self:center}
+.wo-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.wo-ring circle{fill:none;stroke-width:14}
+.wo-ring .tr{stroke:var(--soft)}
+.wo-ring .pv{stroke:var(--muted);stroke-linecap:round;transition:stroke-dashoffset .2s linear}
+.ph-tense .wo-ring .pv{stroke:var(--accent)}
+.ph-move .wo-ring .pv,.ph-rest .wo-ring .pv{stroke:var(--ok)}
+.wo-ring b{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:min(17vw,72px);font-variant-numeric:tabular-nums}
+.wo-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.wo-how p{margin:4px 0;font-size:15px}
+.wo-next{text-align:center}
+.wo-ctl{padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.wo-row{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
+.wo-row:last-child{grid-template-columns:1fr 1fr}
+.wo-row button{min-height:52px}
+.wo-play{font-size:19px}
+.wo-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wo-sum div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.wo-sum b{display:block;font-family:var(--display);font-size:32px}
+.wo-sum span{font-size:13px;color:var(--muted)}
+input[type=range]{padding:0;min-height:36px;accent-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -203,7 +238,7 @@ function userPlan(){
 }
 function defState(){return {plan:userPlan(),logs:{},cfg:{notify:false,lead:10,autoRest:false,rest:60,duration:10,start:ymd(new Date()),phase:1},notified:{},checks:[]}}
 let S;
-function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);const d=defState();const cf=Object.assign(d.cfg,o.cfg||{});if(!cf.phase)cf.phase=1;return {plan:o.plan||d.plan,logs:o.logs||{},cfg:cf,notified:o.notified||{},checks:o.checks||[]}}}catch(e){}return defState()}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);const d=defState();const cf=Object.assign(d.cfg,o.cfg||{});if(!cf.phase)cf.phase=1;return {plan:o.plan||d.plan,logs:o.logs||{},cfg:cf,notified:o.notified||{},checks:o.checks||[],session:o.session||null}}}catch(e){}return defState()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 S=load();
 function applyTheme(){const t=S.cfg.theme||'auto',r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#1c1e22':'#ffffff'}
@@ -245,7 +280,8 @@ function getLog(key,dayId){
   if(!l||l.dayId!==dayId){l=S.logs[key]={dayId:dayId,sets:{},done:false,note:'',feel:0}}
   return l;
 }
-function skipped(e,log){const L=LIB[e.code]||{};return !!((L.knee&&log&&log.knee)||(L.shoulder&&log&&log.shoulder))}
+function skipped(e,log){const L=LIB[e.code]||{};return !!((L.knee&&log&&log.knee)||(L.shoulder&&log&&log.shoulder)||(log&&log.skips&&log.skips[e.id]))}
+function skipReason(e,log){const L=LIB[e.code]||{};if(L.knee&&log.knee)return 'kelis patinęs';if(L.shoulder&&log.shoulder)return 'petys skauda';return (log.skips&&log.skips[e.id])||''}
 function renderToday(){
   const now=new Date(),key=ymd(now),wd=wdOf(now);
   const sched=S.plan.days.filter(d=>d.wd.includes(wd));
@@ -279,7 +315,8 @@ function renderToday(){
   day.exercises.forEach(e=>{
     const L=LIB[e.code]||{},st=(L0&&L0.sets[e.id])||[],sk=skipped(e,L0);
     const exDone=!sk&&Number(e.sets||0)>0&&st.filter(Boolean).length>=Number(e.sets||0);
-    h+='<div class="ex'+(sk?' skip':exDone?' done':'')+'"><div class="ex-h"><b>'+(e.code?'<span class="code">'+esc(e.code)+'</span>':'')+esc(e.name)+'</b><span>'+(e.mins?e.mins+' min':esc(fmtEx(e)))+'</span></div><div class="note">'+(sk?'<span class="badge warn" style="margin-left:0">Praleista</span> '+(L.knee&&L0.knee?'kelis patinęs':'petys skauda'):(exDone?'<span class="badge ok" style="margin-left:0">✓ Atlikta</span> ':'')+esc(shortOf(e)))+'</div>';
+    h+='<div class="ex'+(sk?' skip':exDone?' done':'')+'"><div class="ex-h"><b>'+(e.code?'<span class="code">'+esc(e.code)+'</span>':'')+esc(e.name)+'</b><span>'+(e.mins?e.mins+' min':esc(fmtEx(e)))+'</span></div><div class="note">'+(sk?'<span class="badge warn" style="margin-left:0">Praleista</span> '+esc(skipReason(e,L0)):(exDone?'<span class="badge ok" style="margin-left:0">✓ Atlikta</span> ':'')+esc(shortOf(e)))+'</div>';
+    if(sk&&L0&&L0.skips&&L0.skips[e.id]&&!((L.knee&&L0.knee)||(L.shoulder&&L0.shoulder)))h+='<button class="ghost" style="margin-top:6px" data-act="unskip" data-ex="'+e.id+'">Grąžinti pratimą</button>';
     if(!sk){
       h+='<div class="sets">';
       for(let i=0;i<Number(e.sets||0);i++)h+='<button class="set '+(st[i]?'on':'')+'" aria-pressed="'+(!!st[i])+'" aria-label="'+esc(e.name)+', '+(Number(e.sets)>1?'ciklas '+(i+1):'atlikta')+'" data-act="set" data-day="'+day.id+'" data-ex="'+e.id+'" data-i="'+i+'">'+(Number(e.sets)>1?(i+1):'✓')+'</button>';
@@ -411,6 +448,12 @@ function renderRem(){
   let h='<div class="top"><h1>Nustatymai</h1></div>';
   const th=S.cfg.theme||'auto';
   h+='<div class="card"><h2>Tema</h2><div class="seg" role="group" aria-label="Tema" style="margin-top:8px">'+[['auto','Automatinė'],['light','Šviesi'],['dark','Tamsi']].map(t=>'<button class="'+(th===t[0]?'on':'')+'" aria-pressed="'+(th===t[0])+'" data-act="theme" data-v="'+t[0]+'">'+t[1]+'</button>').join('')+'</div></div>';
+  const au=Coach.cfg(),lt=Coach.ltVoices();let vs=[];try{vs=speechSynthesis.getVoices()}catch(e){}
+  const tg=(k,l)=>'<div class="sw"><span>'+l+'</span><button class="chip '+(au[k]?'on':'')+'" aria-pressed="'+!!au[k]+'" data-act="au" data-k="'+k+'">'+(au[k]?'Įjungta':'Išjungta')+'</button></div>';
+  h+='<div class="card"><h2>Garsinis treneris</h2><p class="muted">'+(lt.length?'Rastas lietuviškas balsas: '+esc(lt[0].name)+'.':'Šiame įrenginyje lietuviško balso nerasta, todėl vietoje balso skambės garsiniai signalai. Android: Nustatymai → Kalba → Teksto į kalbą išvestis, įdiek lietuvių kalbą.')+'</p>'+tg('voice','Balsiniai pranešimai')+tg('beep','Garsiniai signalai')+('vibrate' in navigator?tg('vib','Vibracija'):'')+tg('silent','Tylus režimas')
+  +'<div class="sw"><label for="auVol">Garsumas</label><input id="auVol" type="range" min="0" max="1" step="0.1" value="'+au.vol+'" data-f="auvol" style="max-width:180px"></div>'
+  +'<label class="f" for="auVoice" style="margin-top:8px">Balsas</label><select id="auVoice" data-f="auvoice"><option value="">Automatinis (lietuviškas)</option>'+vs.map(v=>'<option value="'+esc(v.voiceURI)+'"'+(au.voiceURI===v.voiceURI?' selected':'')+'>'+esc(v.name)+' ('+esc(v.lang)+')</option>').join('')+'</select>'
+  +'<button style="margin-top:10px" data-act="autest">Išbandyti garsą</button></div>';
   h+='<div class="card"><h2>Į kalendorių</h2><p class="muted">Patikimiausias būdas. Kalendoriaus priminimas suveikia ir kai programėlė uždaryta, ir telefone, ir kompiuteryje. Failas sukuria kartojamus savaitinius įvykius pagal tavo planą.</p>';
   h+='<div class="row" style="margin:10px 0"><div class="grow"><label class="f" for="lead">Priminti prieš</label><select id="lead" data-f="lead">'+[0,5,10,30,60].map(n=>'<option value="'+n+'"'+(S.cfg.lead===n?' selected':'')+'>'+(n?n+' min.':'laiku')+'</option>').join('')+'</select></div><div class="grow"><label class="f" for="dur">Trukmė</label><select id="dur" data-f="duration">'+[10,15,30,45,60].map(n=>'<option value="'+n+'"'+(S.cfg.duration===n?' selected':'')+'>'+n+' min.</option>').join('')+'</select></div></div>';
   h+='<button class="primary" data-act="ics" style="width:100%">Sukurti kalendoriaus failą (.ics)</button></div>';
@@ -515,6 +558,10 @@ function onAct(el){
   if(a==='phase-ask'){phaseAsk();return}
   if(a==='phase-snooze'){S.cfg.phaseSnooze=ymd(new Date());save();render(true);return}
   if(a==='phase-go'){S.cfg.phase=+D.to;save();closeModal();render(true);return}
+  if(a==='wo-start'){woOpen(D.day);return}
+  if(a==='unskip'){const l=S.logs[ymd(new Date())];if(l&&l.skips)delete l.skips[D.ex];save();render(true);return}
+  if(a==='au'){const au=Coach.cfg();au[D.k]=!au[D.k];save();render(true);return}
+  if(a==='autest'){Coach.unlock();Coach.cue('start');setTimeout(()=>Coach.cue('switch'),1400);return}
   if(a==='theme'){S.cfg.theme=D.v;save();applyTheme();render(true);return}
   if(a==='flag'){const l=getLog(ymd(new Date()),D.day);l[D.k]=!l[D.k];save();render(true);return}
   if(a==='pain'){const l=getLog(ymd(new Date()),D.day);l.pain=l.pain||{};l.pain[D.w]=l.pain[D.w]===+D.v?undefined:+D.v;save();render(true);return}
@@ -564,6 +611,8 @@ document.addEventListener('change',ev=>{
   if(f==='lead'){S.cfg.lead=+el.value;save();return}
   if(f==='duration'){S.cfg.duration=+el.value;save();return}
   if(f==='rest'){S.cfg.rest=+el.value;save();return}
+  if(f==='auvol'){Coach.cfg().vol=+el.value;save();return}
+  if(f==='auvoice'){Coach.cfg().voiceURI=el.value;save();return}
   if(f==='start'){if(el.value){S.cfg.start=el.value;save()}return}
   if(f==='phase'){const v=+el.value;if(v>phase()){el.value=phase();phaseAsk(v);return}S.cfg.phase=v;save();return}
   const d=findDay(el.dataset.d);if(!d)return;
@@ -586,5 +635,6 @@ document.addEventListener('focusout',ev=>{
 render();
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 </script>
+<script src="workout.js"></script>
 </body>
 </html>
