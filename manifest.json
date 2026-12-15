@@ -1,1 +1,21 @@
-{"name":"Treniruočių planas","short_name":"Treniruotė","start_url":"./","scope":"./","display":"standalone","background_color":"#0f1217","theme_color":"#e2471f","lang":"lt","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{
+  "id": "./",
+  "name": "Treniruočių planas",
+  "short_name": "Treniruotė",
+  "description": "Užgrūdintas 2.0: 90 dienų namų treniruočių ir mobilumo planas su laikmačiu, garsiniu treneriu ir progresu.",
+  "lang": "lt",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#121315",
+  "theme_color": "#1c1e22",
+  "categories": ["health", "fitness"],
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

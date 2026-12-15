@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Treniruotė">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-maskable-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -189,6 +189,7 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--accent)}
 .muscles{display:flex;gap:12px;align-items:center;margin-top:8px}
 .bodymap{width:120px;flex:none}
 .wo-how .exanim{max-width:260px}
+#upd{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));max-width:696px;margin:0 auto;z-index:50;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;justify-content:space-between;animation:enter .25s var(--ease)}
 </style>
 </head>
 <body>
@@ -497,6 +498,9 @@ function renderProg(){
 function renderRem(){
   const perm=('Notification' in window)?Notification.permission:'unsupported';
   let h='<div class="top"><h1>Nustatymai</h1></div>';
+  if(!isStandalone()){
+    h+='<div class="card"><h2>Įdiegti programėlę</h2>'+(installEv?'<p class="muted">Programėlė atsiras pagrindiniame ekrane ir veiks be interneto.</p><button class="primary big" data-act="install">Įdiegti</button>':isIOS()?'<p class="muted">iPhone: atidaryk Safari, spausk „Dalintis“ ir pasirink „Pridėti prie pagrindinio ekrano“.</p>':'<p class="muted">Android: atidaryk šį puslapį Chrome naršyklėje, spausk ⋮ ir pasirink „Įdiegti programą“ arba „Pridėti prie pagrindinio ekrano“. Kompiuteryje: diegimo ikonėlė adreso juostoje.</p>')+'</div>';
+  }
   const th=S.cfg.theme||'auto';
   h+='<div class="card"><h2>Tema</h2><div class="seg" role="group" aria-label="Tema" style="margin-top:8px">'+[['auto','Automatinė'],['light','Šviesi'],['dark','Tamsi']].map(t=>'<button class="'+(th===t[0]?'on':'')+'" aria-pressed="'+(th===t[0])+'" data-act="theme" data-v="'+t[0]+'">'+t[1]+'</button>').join('')+'</div></div>';
   const au=Coach.cfg(),lt=Coach.ltVoices();let vs=[];try{vs=speechSynthesis.getVoices()}catch(e){}
@@ -505,6 +509,8 @@ function renderRem(){
   +'<div class="sw"><label for="auVol">Garsumas</label><input id="auVol" type="range" min="0" max="1" step="0.1" value="'+au.vol+'" data-f="auvol" style="max-width:180px"></div>'
   +'<label class="f" for="auVoice" style="margin-top:8px">Balsas</label><select id="auVoice" data-f="auvoice"><option value="">Automatinis (lietuviškas)</option>'+vs.map(v=>'<option value="'+esc(v.voiceURI)+'"'+(au.voiceURI===v.voiceURI?' selected':'')+'>'+esc(v.name)+' ('+esc(v.lang)+')</option>').join('')+'</select>'
   +'<button style="margin-top:10px" data-act="autest">Išbandyti garsą</button></div>';
+  h+='<div class="card"><h2>Apie</h2><div class="hist"><span>Versija</span><b>'+APP_VER+'</b></div><div class="hist"><span>Veikimas be interneto</span><b>'+(navigator.serviceWorker&&navigator.serviceWorker.controller?'paruoštas':'dar ne')+'</b></div><div class="hist"><span>Duomenų apsauga</span><span id="persistS" class="muted">tikrinama…</span></div><button style="margin-top:8px" data-act="persist">Apsaugoti duomenis nuo ištrynimo</button><p class="muted" style="margin-bottom:0">Duomenys saugomi tik šiame įrenginyje. Reguliariai pasidaryk atsarginę kopiją skyriuje „Planas“.</p></div>';
+  setTimeout(()=>{try{navigator.storage.persisted().then(p=>{const e=$('#persistS');if(e)e.textContent=p?'įjungta':'neįjungta'})}catch(e){const x=$('#persistS');if(x)x.textContent='nepalaikoma'}},0);
   h+='<div class="card"><h2>Į kalendorių</h2><p class="muted">Patikimiausias būdas. Kalendoriaus priminimas suveikia ir kai programėlė uždaryta, ir telefone, ir kompiuteryje. Failas sukuria kartojamus savaitinius įvykius pagal tavo planą.</p>';
   h+='<div class="row" style="margin:10px 0"><div class="grow"><label class="f" for="lead">Priminti prieš</label><select id="lead" data-f="lead">'+[0,5,10,30,60].map(n=>'<option value="'+n+'"'+(S.cfg.lead===n?' selected':'')+'>'+(n?n+' min.':'laiku')+'</option>').join('')+'</select></div><div class="grow"><label class="f" for="dur">Trukmė</label><select id="dur" data-f="duration">'+[10,15,30,45,60].map(n=>'<option value="'+n+'"'+(S.cfg.duration===n?' selected':'')+'>'+n+' min.</option>').join('')+'</select></div></div>';
   h+='<button class="primary" data-act="ics" style="width:100%">Sukurti kalendoriaus failą (.ics)</button></div>';
@@ -613,6 +619,9 @@ function onAct(el){
   if(a==='unskip'){const l=S.logs[ymd(new Date())];if(l&&l.skips)delete l.skips[D.ex];save();render(true);return}
   if(a==='au'){const au=Coach.cfg();au[D.k]=!au[D.k];save();render(true);return}
   if(a==='autest'){Coach.unlock();Coach.cue('start');setTimeout(()=>Coach.cue('switch'),1400);return}
+  if(a==='upd-go'){if(swReg&&swReg.waiting)swReg.waiting.postMessage('SKIP_WAITING');else location.reload();return}
+  if(a==='install'){if(installEv){installEv.prompt();installEv.userChoice.finally(()=>{installEv=null;render(true)})}return}
+  if(a==='persist'){try{navigator.storage.persist().then(()=>render(true))}catch(e){}return}
   if(a==='theme'){S.cfg.theme=D.v;save();applyTheme();render(true);return}
   if(a==='flag'){const l=getLog(ymd(new Date()),D.day);l[D.k]=!l[D.k];save();render(true);return}
   if(a==='pain'){const l=getLog(ymd(new Date()),D.day),f=D.f||'pain';l[f]=l[f]||{};l[f][D.w]=l[f][D.w]===+D.v?undefined:+D.v;save();render(true);return}
@@ -638,9 +647,9 @@ function onAct(el){
     }catch(e){$('#impMsg').textContent='Nepavyko: '+e.message;}
     return;
   }
-  if(a==='backup'){showText('Atsarginė kopija',JSON.stringify({plan:S.plan,logs:S.logs,cfg:S.cfg,checks:S.checks}),'treniruotes-kopija.json',{help:'Išsaugok šį tekstą arba failą. Atkurti gali per „Atkurti iš kopijos“.'});return}
+  if(a==='backup'){showText('Atsarginė kopija',JSON.stringify({v:3,app:APP_VER,plan:S.plan,logs:S.logs,cfg:S.cfg,checks:S.checks}),'treniruotes-kopija.json',{help:'Išsaugok šį tekstą arba failą. Atkurti gali per „Atkurti iš kopijos“.'});return}
   if(a==='restore'){showText('Atkurti iš kopijos','',null,{editable:true,help:'Įklijuok anksčiau išsaugotą kopijos tekstą. Dabartiniai duomenys bus pakeisti.'});return}
-  if(a==='m-restore'){try{const o=JSON.parse($('#mtext').value);if(!o.plan||!o.plan.days)throw new Error('Tai ne kopijos tekstas.');S.plan=o.plan;S.logs=o.logs||{};S.checks=o.checks||[];if(o.cfg)Object.assign(S.cfg,o.cfg);save();closeModal();render()}catch(e){$('#mmsg').textContent='Nepavyko: '+e.message}return}
+  if(a==='m-restore'){try{const o=JSON.parse($('#mtext').value);if(!o.plan||!o.plan.days)throw new Error('Tai ne kopijos tekstas.');S.plan=o.plan;S.logs=o.logs||{};S.checks=o.checks||[];if(o.cfg)Object.assign(S.cfg,o.cfg);if(!S.cfg.phase)S.cfg.phase=1;S.session=null;save();closeModal();render()}catch(e){$('#mmsg').textContent='Nepavyko: '+e.message}return}
   if(a==='m-close'){closeModal();return}
   if(a==='m-copy'){const t=$('#mtext');t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}try{navigator.clipboard.writeText(t.value);ok=true}catch(e){}$('#mmsg').textContent=ok?'Nukopijuota.':'Pažymėta, nukopijuok rankiniu būdu.';return}
   if(a==='m-dl'){
@@ -686,7 +695,22 @@ document.addEventListener('focusout',ev=>{
   const el=ev.target;if(el.id==='wnote'){const l=getLog(ymd(new Date()),el.dataset.day);l.note=el.value;save()}
 });
 render();
-try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+const APP_VER='2.1.0';
+let swReg=null,installEv=null,updReady=false;
+function showUpdate(){updReady=true;let b=$('#upd');if(!b){b=document.createElement('div');b.id='upd';b.setAttribute('role','status');document.body.appendChild(b)}b.innerHTML='<span>Yra nauja programėlės versija.</span><button class="primary" data-act="upd-go">Atnaujinti</button>'}
+try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{swReg=reg;
+    const watch=w=>{if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)showUpdate()})};
+    if(reg.waiting&&navigator.serviceWorker.controller)showUpdate();
+    watch(reg.installing);reg.addEventListener('updatefound',()=>watch(reg.installing));
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
+  }).catch(()=>{});
+  let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading||!updReady)return;reloading=true;location.reload()});
+}}catch(e){}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(tab==='rem')render(true)});
+window.addEventListener('appinstalled',()=>{installEv=null;if(tab==='rem')render(true)});
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 </script>
 </body>
 </html>
