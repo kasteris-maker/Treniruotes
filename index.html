@@ -246,13 +246,14 @@ const WEEK=[
  ['Mobilumas',[['M0',1],['M1',2],['M2',2],['M3',2],['M4',2],['BR',1]]]
 ];
 function userPlan(){
-  return {name:'Užgrūdintas 2.0',days:WEEK.map((w,i)=>({id:'d'+i,name:w[0],wd:[i],time:'18:00',exercises:w[1].map(b=>{const L=LIB[b[0]];return {id:'d'+i+b[0]+uid(),code:b[0],name:L.name,sets:L.cyc,reps:'',mins:b[1],note:''}})}))};
+  return {name:'Užgrūdintas 2.0',days:WEEK.map((w,i)=>({id:'d'+i,name:w[0],wd:[i],time:'21:00',exercises:w[1].map(b=>{const L=LIB[b[0]];return {id:'d'+i+b[0]+uid(),code:b[0],name:L.name,sets:L.cyc,reps:'',mins:b[1],note:''}})}))};
 }
 function defState(){return {plan:userPlan(),logs:{},cfg:{notify:false,lead:10,autoRest:false,rest:60,duration:10,start:ymd(new Date()),phase:1},notified:{},checks:[]}}
 let S;
 function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);const d=defState();const cf=Object.assign(d.cfg,o.cfg||{});if(!cf.phase)cf.phase=1;return {plan:o.plan||d.plan,logs:o.logs||{},cfg:cf,notified:o.notified||{},checks:o.checks||[],session:o.session||null}}}catch(e){}return defState()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(save._t);save._t=setTimeout(()=>{if(typeof syncBgData==='function'&&S.cfg.bg)syncBgData()},800)}
 S=load();
+if(!S.cfg.t21){if(S.plan.days.every(d=>!d.time||d.time==='18:00'))S.plan.days.forEach(d=>{if(d.time)d.time='21:00'});S.cfg.t21=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function applyTheme(){const t=S.cfg.theme||'auto',r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#1c1e22':'#ffffff'}
 applyTheme();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme)}catch(e){}
 
@@ -379,7 +380,7 @@ function renderPlan(){
     h+='<div class="row" style="margin-top:12px"><button data-act="addex" data-d="'+d.id+'">+ Pratimas</button><span class="grow"></span><button class="danger ghost" data-act="delday" data-d="'+d.id+'">Šalinti treniruotę</button></div></details>';
   });
   h+='<button data-act="addday" style="width:100%;margin-bottom:16px">+ Nauja treniruotė</button>';
-  h+='<div class="card"><h2>Importuoti savo planą</h2><p class="muted">Įklijuok tekstą. Antraštė su savaitės diena, po jos pratimai eilutėmis su brūkšneliu. Serijas rašyk kaip 3x12 arba 3x30 s.</p><textarea id="imp" placeholder="Pirmadienis - Viršutinė dalis 18:00&#10;- Atsispaudimai 4x10&#10;- Lenta 3x40 s (lėtai)&#10;&#10;Šeštadienis - Mobilumas&#10;- Klubų atidarymas 2x8"></textarea><div id="impMsg" class="muted" style="margin:6px 0"></div><button class="primary" data-act="import">Importuoti ir pakeisti planą</button></div>';
+  h+='<div class="card"><h2>Importuoti savo planą</h2><p class="muted">Įklijuok tekstą. Antraštė su savaitės diena, po jos pratimai eilutėmis su brūkšneliu. Serijas rašyk kaip 3x12 arba 3x30 s.</p><textarea id="imp" placeholder="Pirmadienis - Viršutinė dalis 21:00&#10;- Atsispaudimai 4x10&#10;- Lenta 3x40 s (lėtai)&#10;&#10;Šeštadienis - Mobilumas&#10;- Klubų atidarymas 2x8"></textarea><div id="impMsg" class="muted" style="margin:6px 0"></div><button class="primary" data-act="import">Importuoti ir pakeisti planą</button></div>';
   h+='<div class="card"><h2>Pradinis planas</h2><p class="muted">Grąžina „Užgrūdintas 2.0“ pratimus ir dienas. Istorija lieka.</p><button data-act="resetplan">Atkurti Užgrūdintas 2.0</button></div>';
   h+='<div class="card"><h2>Atsarginė kopija</h2><p class="muted">Planas ir istorija saugomi tik šiame įrenginyje. Pasidaryk kopiją, jei nori perkelti į kitą.</p><div class="row"><button data-act="backup">Rodyti kopiją</button><button data-act="restore">Atkurti iš kopijos</button></div></div>';
   return h;
@@ -393,7 +394,7 @@ function parsePlan(t){
   t.split(/\r?\n/).forEach(raw=>{
     const l=raw.trim();if(!l)return;
     if(/^[-•*–]\s*/.test(l)){
-      if(!cur){cur={id:uid(),name:'Treniruotė',wd:[],time:'18:00',exercises:[]};days.push(cur)}
+      if(!cur){cur={id:uid(),name:'Treniruotė',wd:[],time:'21:00',exercises:[]};days.push(cur)}
       let s=l.replace(/^[-•*–]\s*/,'');
       const m=s.match(/(\d+)\s*[x×*]\s*(\d+(?:\s*[-–]\s*\d+)?(?:\s*(?:s|sek|min|k)\b\.?)?)/i);
       let name=s,sets=1,reps='',note='';
@@ -403,7 +404,7 @@ function parsePlan(t){
       cur.exercises.push({id:uid(),name:name||'Pratimas',sets:sets,reps:reps,note:note});
     }else{
       const wds=[];re.forEach((r,i)=>{if(r.test(l))wds.push(i)});
-      let time='18:00';const tm=l.match(/(\d{1,2}):(\d{2})/);
+      let time='21:00';const tm=l.match(/(\d{1,2}):(\d{2})/);
       let name=l;if(tm){time=pad(+tm[1])+':'+tm[2];name=name.replace(tm[0],'')}
       re.forEach(r=>{name=name.replace(new RegExp(r.source+'\\w*','ig'),'')});
       name=name.replace(/^[\s,/&|\-–:]+|[\s,/&|\-–:]+$/g,'').replace(/\s{2,}/g,' ');
@@ -566,7 +567,7 @@ function buildICS(){
   const stamp=t.getUTCFullYear()+pad(t.getUTCMonth()+1)+pad(t.getUTCDate())+'T'+pad(t.getUTCHours())+pad(t.getUTCMinutes())+pad(t.getUTCSeconds())+'Z';
   const f=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';
   S.plan.days.forEach(d=>d.wd.forEach(w=>{
-    const dt=addDays(t,(w-wdOf(t)+7)%7);const tm=(d.time||'18:00').split(':').map(Number);
+    const dt=addDays(t,(w-wdOf(t)+7)%7);const tm=(d.time||'21:00').split(':').map(Number);
     const a=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate(),tm[0],tm[1]);
     const b=new Date(a.getTime()+S.cfg.duration*60000);
     const desc=d.exercises.map(e=>'• '+e.name+' '+fmtEx(e)).join('\n');
@@ -684,7 +685,7 @@ function onAct(el){
   if(a==='wd'){const d=findDay(D.d),w=+D.w;d.wd=d.wd.includes(w)?d.wd.filter(x=>x!==w):d.wd.concat(w).sort();save();render(true);return}
   if(a==='addex'){findDay(D.d).exercises.push({id:uid(),name:'',sets:3,reps:'10',note:''});save();render(true);return}
   if(a==='delex'){const d=findDay(D.d);d.exercises=d.exercises.filter(e=>e.id!==D.e);save();render(true);return}
-  if(a==='addday'){S.plan.days.push({id:uid(),name:'Nauja treniruotė',wd:[],time:'18:00',exercises:[]});save();render(true);return}
+  if(a==='addday'){S.plan.days.push({id:uid(),name:'Nauja treniruotė',wd:[],time:'21:00',exercises:[]});save();render(true);return}
   if(a==='delday'){if(!confirm('Šalinti šią treniruotę iš plano? Istorija liks.'))return;S.plan.days=S.plan.days.filter(d=>d.id!==D.d);save();render(true);return}
   if(a==='import'){
     try{
@@ -743,7 +744,7 @@ document.addEventListener('focusout',ev=>{
   const el=ev.target;if(el.id==='wnote'){const l=getLog(ymd(new Date()),el.dataset.day);l.note=el.value;save()}
 });
 render();
-const APP_VER='2.4.0';
+const APP_VER='2.4.1';
 let swReg=null,installEv=null,updReady=false;
 function showUpdate(){updReady=true;let b=$('#upd');if(!b){b=document.createElement('div');b.id='upd';b.setAttribute('role','status');document.body.appendChild(b)}b.innerHTML='<span>Yra nauja programėlės versija.</span><button class="primary" data-act="upd-go">Atnaujinti</button>'}
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){

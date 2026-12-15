@@ -1,5 +1,5 @@
 /* Užgrūdintas 2.0 service worker. Keičiant programėlę padidink VERSION. */
-const VERSION='2.4.0';
+const VERSION='2.4.1';
 const CACHE='trenas-'+VERSION, RUNTIME='trenas-runtime';
 const SHELL=['./','index.html','workout.js','media.js','manifest.json','icon-192.png','icon-512.png','icon-maskable-192.png','icon-maskable-512.png','favicon.png','media/A1.svg','media/A1-anim.svg','media/A2.svg','media/A2-anim.svg','media/A3.svg','media/A3-anim.svg','media/B1.svg','media/B1-anim.svg','media/B2.svg','media/B2-anim.svg','media/B3.svg','media/B3-anim.svg','media/C1.svg','media/C1-anim.svg','media/C2.svg','media/C2-anim.svg','media/C3.svg','media/C3-anim.svg','media/M0.svg','media/M0-anim.svg','media/M1.svg','media/M1-anim.svg','media/M2.svg','media/M2-anim.svg','media/M3.svg','media/M3-anim.svg','media/M4.svg','media/M4-anim.svg','media/M5.svg','media/M5-anim.svg','media/BR.svg','media/BR-anim.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))))});
@@ -28,7 +28,7 @@ async function bgCheck(){
   if(key<d.start||key>d.end)return;
   const last=await c.match('last.txt');if(last&&(await last.text())===key)return;
   const wd=WDS[now.getDay()],day=d.days.find(x=>x.wd.includes(wd));if(!day)return;
-  const [h,m]=(day.time||'18:00').split(':').map(Number);if(now.getHours()*60+now.getMinutes()>h*60+m)return;
+  const [h,m]=(day.time||'21:00').split(':').map(Number);if(now.getHours()*60+now.getMinutes()>h*60+m)return;
   await self.registration.showNotification('Šiandien treniruotė '+(day.time||''),{body:day.name+'. Apie 10 min.',icon:'icon-192.png',badge:'icon-192.png',tag:'treniruote'});
   await c.put('last.txt',new Response(key));
 }
