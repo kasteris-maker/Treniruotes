@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Treniruočių planas</title>
 <meta name="claude:search" content="Treniruočių planavimo programėlė lietuvių kalba. Rodo šiandienos namų treniruotę, leidžia žymėti atliktas serijas, keisti arba importuoti savo planą, matyti progresą ir eksportuoti priminimus į kalendorių. Veikia kaip telefono ir kompiuterio PWA, duomenys saugomi naršyklėje.">
-<meta name="theme-color" content="#e2471f">
+<meta name="theme-color" content="#1c1e22">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Treniruotė">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -14,10 +18,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: one narrow column, bottom tab bar, big tap targets for sweaty hands. */
-:root{--bg:#f2f4f7;--surface:#fff;--ink:#14181f;--muted:#5d6676;--line:#dde1e8;--accent:#e2471f;--accent-ink:#fff;--ok:#1c8a6b;--warn:#d9a400;--soft:#e9ecf1;
---display:'Barlow Condensed','Arial Narrow',sans-serif;--body:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1217;--surface:#181c24;--ink:#eef1f6;--muted:#98a1b0;--line:#2a303b;--accent:#ff6a42;--accent-ink:#1a0a05;--ok:#3ccf9f;--warn:#f2c230;--soft:#222834;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f1217;--surface:#181c24;--ink:#eef1f6;--muted:#98a1b0;--line:#2a303b;--accent:#ff6a42;--accent-ink:#1a0a05;--ok:#3ccf9f;--warn:#f2c230;--soft:#222834;color-scheme:dark}
+:root{--bg:#eef0f2;--surface:#ffffff;--ink:#17191d;--muted:#5a606a;--line:#d9dde2;--accent:#c4560a;--accent-ink:#ffffff;--ok:#1d8a5a;--warn:#a87c00;--danger:#c62828;--soft:#e4e7eb;color-scheme:light;
+--display:'Barlow Condensed','Arial Narrow',sans-serif;--body:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;--ease:cubic-bezier(.2,.7,.2,1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121315;--surface:#1c1e22;--ink:#eceef1;--muted:#9aa0a9;--line:#2d3036;--accent:#ff8a2b;--accent-ink:#1b0d00;--ok:#3fcf8e;--warn:#f2c230;--danger:#ff6b6b;--soft:#26292e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121315;--surface:#1c1e22;--ink:#eceef1;--muted:#9aa0a9;--line:#2d3036;--accent:#ff8a2b;--accent-ink:#1b0d00;--ok:#3fcf8e;--warn:#f2c230;--danger:#ff6b6b;--soft:#26292e;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
@@ -98,9 +102,10 @@ label.f{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .hist{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 .hist:first-of-type{border-top:0}
 .dayed{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;background:var(--surface)}
-.exed{display:grid;grid-template-columns:1fr 54px 64px 40px;gap:6px;margin-top:8px;align-items:center}
+.exed{display:grid;grid-template-columns:1fr 1fr 1fr 48px;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);align-items:end}
 .exed input{padding:8px}
-.exed .nn{grid-column:1/4}
+.exed .nn{grid-column:1/5}
+.exed .mini{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
 .exed button{padding:0;min-height:42px}
 .exnote{grid-column:1/5}
 .code{display:inline-block;font-family:var(--display);font-size:15px;background:var(--soft);border-radius:6px;padding:0 6px;margin-right:8px;color:var(--muted);vertical-align:1px}
@@ -114,6 +119,34 @@ details.card summary{color:var(--ink);padding:0}
 .modal .box{background:var(--surface);border-radius:16px;padding:16px;width:100%;max-width:560px;max-height:90%;overflow:auto}
 .sw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .sw:first-of-type{border-top:0}
+#app.enter{animation:enter .22s var(--ease)}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+button{transition:transform .12s var(--ease),background-color .2s,border-color .2s}
+button:active:not(:disabled){transform:scale(.97)}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px}
+.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.hero{display:flex;gap:16px;align-items:center}
+.ring{flex:none;width:84px;height:84px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}
+.ring .tr{stroke:var(--soft)}
+.ring .pv{stroke:var(--ok);stroke-linecap:round;transition:stroke-dashoffset .5s var(--ease)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:24px}
+.big{width:100%;min-height:58px;font-size:18px;border-radius:14px;margin-top:12px}
+.safety{border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}
+.safety summary b{color:var(--danger)}
+details.dayed>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 0;color:var(--ink);font-size:16px;list-style:none;min-height:44px}
+details.dayed>summary::-webkit-details-marker{display:none}
+details.dayed>summary::after{content:'';width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s;flex:none;margin-right:4px}
+details.dayed[open]>summary::after{transform:rotate(-135deg)}
+details.dayed>summary small{color:var(--muted);font-size:13px;display:block}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--soft);border-radius:12px;padding:4px}
+.seg button{border:0;background:transparent;min-height:40px;font-size:14px}
+.seg button.on{background:var(--surface);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+button.danger{color:var(--danger)}
+.heat i.miss{border-color:var(--danger)}
+.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -173,9 +206,11 @@ let S;
 function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);const d=defState();const cf=Object.assign(d.cfg,o.cfg||{});if(!cf.phase)cf.phase=1;return {plan:o.plan||d.plan,logs:o.logs||{},cfg:cf,notified:o.notified||{},checks:o.checks||[]}}}catch(e){}return defState()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 S=load();
+function applyTheme(){const t=S.cfg.theme||'auto',r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#1c1e22':'#ffffff'}
+applyTheme();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme)}catch(e){}
 
 let tab='today';
-const TABS=[['today','Šiandien'],['plan','Planas'],['prog','Progresas'],['rem','Priminimai']];
+const TABS=[['today','Šiandien','<path d="M6 12h12M4 9v6M20 9v6M2 10.5v3M22 10.5v3"/>'],['plan','Planas','<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16M8 14h3M8 17h6"/>'],['prog','Progresas','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],['rem','Nustatymai','<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>']];
 function fmtEx(e){if(e.mins)return e.mins+' min';return e.reps?e.sets+' × '+e.reps:e.sets+' serij.'}
 function cap(t){return t.charAt(0).toUpperCase()+t.slice(1)}
 function fmtDate(k){return parseYmd(k).toLocaleDateString('lt-LT',{month:'long',day:'numeric'})}
@@ -237,7 +272,8 @@ function renderToday(){
   if(sched.length>1||(sched.length&&!sched.find(d=>d.id===day.id))){
     h+='<div class="chips" style="margin-bottom:10px">'+S.plan.days.filter(d=>sched.includes(d)||d.id===day.id).map(d=>'<button class="chip '+(d.id===day.id?'on':'')+'" data-act="pick" data-id="'+d.id+'">'+esc(d.name)+'</button>').join('')+'</div>';
   }
-  h+='<div class="card"><h2>'+esc(day.name)+'</h2><div class="muted">'+act.length+' blokai'+(mins?' · '+mins+' min':'')+(nSk?' · <span style="color:var(--ink)">praleista '+nSk+' ('+(allMins-mins)+' min)</span>':'')+(day.time?' · '+esc(day.time):'')+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="muted">'+cnt+' / '+total+' atlikta</div></div>';
+  const C=2*Math.PI*37;
+  h+='<div class="card"><div class="hero"><div class="ring" role="img" aria-label="Atlikta '+pct+' %"><svg viewBox="0 0 84 84"><circle class="tr" cx="42" cy="42" r="37"/><circle class="pv" cx="42" cy="42" r="37" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(C*(1-pct/100)).toFixed(1)+'"/></svg><b>'+pct+'%</b></div><div style="min-width:0"><h2>'+esc(day.name)+'</h2><div class="muted">'+act.length+' blokai'+(mins?' · '+mins+' min':'')+(nSk?' · <span style="color:var(--ink)">praleista '+nSk+' ('+(allMins-mins)+' min)</span>':'')+(day.time?' · '+esc(day.time):'')+'</div><div class="muted">'+cnt+' / '+total+' atlikta</div></div></div>'+(L0&&L0.done?'':'<button class="primary big" data-act="wo-start" data-day="'+day.id+'">'+(S.session&&S.session.date===key&&S.session.dayId===day.id?'Tęsti treniruotę':'Pradėti treniruotę')+'</button>')+'</div>';
   h+='<div class="card"><div class="muted" style="margin-bottom:6px">Šiandien</div><div class="chips"><button class="chip '+(L0&&L0.knee?'on':'')+'" aria-pressed="'+!!(L0&&L0.knee)+'" data-act="flag" data-day="'+day.id+'" data-k="knee">Kelis patinęs</button><button class="chip '+(L0&&L0.shoulder?'on':'')+'" aria-pressed="'+!!(L0&&L0.shoulder)+'" data-act="flag" data-day="'+day.id+'" data-k="shoulder">Petys skauda</button></div>'+((L0&&(L0.knee||L0.shoulder))?'<div class="note" style="margin-top:8px">Atitinkami pratimai praleisti pagal planą. Pakeisk juos ramiu kvėpavimu arba poilsiu.</div>':'')+'</div>';
   h+='<div class="card">';
   day.exercises.forEach(e=>{
@@ -257,21 +293,23 @@ function renderToday(){
   h+='<div class="card"><h2>Savijauta</h2><p class="muted">Skausmas ar tinimas: 0 nieko, 3 stipriai. Jei blogėja, nedidink krūvio.</p>'+[['petys','Petys'],['juosmuo','Juosmuo'],['kelis','Kelis']].map(r=>'<div class="sw"><span>'+r[1]+'</span><div class="chips">'+[0,1,2,3].map(v=>'<button class="chip '+(pn[r[0]]===v?'on':'')+'" aria-pressed="'+(pn[r[0]]===v)+'" data-act="pain" data-day="'+day.id+'" data-w="'+r[0]+'" data-v="'+v+'">'+v+'</button>').join('')+'</div></div>').join('')+'<label class="f" for="wnote" style="margin-top:12px">Pastabos</label><textarea id="wnote" data-day="'+day.id+'" style="min-height:70px;font-family:var(--body);font-size:16px" placeholder="Kaip sekėsi? Kitą rytą po treniruotės?">'+esc(L0?L0.note:'')+'</textarea>';
   const isDone=L0&&L0.done;
   h+='<div style="margin-top:14px">'+(isDone?'<button class="ghost" data-act="reopen">Diena baigta. Atidaryti vėl</button>':'<button class="primary" style="width:100%" data-act="finish" data-day="'+day.id+'">Baigti dieną</button>')+'</div></div>';
-  h+='<details class="card"><summary><b>Saugumo taisyklės</b></summary><div class="how"><p>Atlik komfortiškoje amplitudėje. Lengvas raumenų nuovargis tinka, aštrus sąnario skausmas, tirpimas ir nestabilumas ne.</p><p>Kvėpuok tolygiai ir nesulaikyk oro. Įtampa pradžioje 3–5 iš 10, ne iki išsekimo.</p><p>Po sunkios pamainos ar labai prasto miego rinkis mobilumą arba poilsį.</p><p><b>Nustok ir kreipkis pagalbos,</b> jei kelis staiga stipriai patino, užsikirto, įkaito ar paraudo, ypač karščiuojant. Naujas stiprus abiejų kojų silpnumas ar tirpimas, tarpvietės nejautra, šlapinimosi ar tuštinimosi kontrolės sutrikimai: skubi pagalba 112.</p><p class="muted">Tai ne diagnozė ar reabilitacija. Dėl kelio ir peties pasitark su kineziterapeutu ar gydytoju.</p></div></details>';
+  h+='<details class="card safety"><summary><b>Saugumo taisyklės ir kada sustoti</b></summary><div class="how"><p>Atlik komfortiškoje amplitudėje. Lengvas raumenų nuovargis tinka, aštrus sąnario skausmas, tirpimas ir nestabilumas ne.</p><p>Kvėpuok tolygiai ir nesulaikyk oro. Įtampa pradžioje 3–5 iš 10, ne iki išsekimo.</p><p>Po sunkios pamainos ar labai prasto miego rinkis mobilumą arba poilsį.</p><p><b>Nustok ir kreipkis pagalbos,</b> jei kelis staiga stipriai patino, užsikirto, įkaito ar paraudo, ypač karščiuojant. Naujas stiprus abiejų kojų silpnumas ar tirpimas, tarpvietės nejautra, šlapinimosi ar tuštinimosi kontrolės sutrikimai: skubi pagalba 112.</p><p class="muted">Tai ne diagnozė ar reabilitacija. Dėl kelio ir peties pasitark su kineziterapeutu ar gydytoju.</p></div></details>';
   return h;
 }
 
 /* ---------- Plan ---------- */
+const openDays={};
+document.addEventListener('toggle',ev=>{const d=ev.target;if(d.classList&&d.classList.contains('dayed'))openDays[d.dataset.day]=d.open},true);
 function renderPlan(){
   let h='<div class="top"><h1>Planas</h1></div>';
   h+='<div class="card"><h2>'+esc(S.plan.name||'Mano planas')+'</h2><div class="row" style="margin-top:8px"><div class="grow"><label class="f" for="cstart">Plano pradžia (1 diena)</label><input id="cstart" type="date" data-f="start" value="'+esc(S.cfg.start)+'"></div><div class="grow"><label class="f" for="cphase">Etapas (keičiamas tik rankiniu būdu)</label><select id="cphase" data-f="phase">'+[[1,'1: 15 s / 45 s'],[2,'2: 20 s / 40 s'],[3,'3: 25 s / 35 s'],[4,'4: 30 s / 30 s']].map(o=>'<option value="'+o[0]+'"'+(S.cfg.phase===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div></div><p class="muted" style="margin-bottom:0">Pereik į kitą etapą tik jei savaitę nebuvo naujo skausmo ar tinimo, laikai įtampą nekompensuodamas, o dėl kelio ir peties turi specialisto įvertinimą.</p></div>';
   S.plan.days.forEach(d=>{
-    h+='<div class="dayed"><div class="row"><div class="grow"><label class="f" for="dn'+d.id+'">Treniruotės pavadinimas</label><input id="dn'+d.id+'" data-f="dname" data-d="'+d.id+'" value="'+esc(d.name)+'"></div><div style="width:110px"><label class="f" for="dt'+d.id+'">Laikas</label><input id="dt'+d.id+'" type="time" data-f="dtime" data-d="'+d.id+'" value="'+esc(d.time||'')+'"></div></div>';
+    h+='<details class="dayed"'+(openDays[d.id]?' open':'')+' data-day="'+d.id+'"><summary><span><b>'+esc(d.name)+'</b><small>'+(d.wd.length?d.wd.map(i=>WD[i]).join(', '):'Nepaskirta dienai')+' · '+d.exercises.length+' pratimai · '+esc(d.time||'')+'</small></span></summary><div class="row" style="margin-top:8px"><div class="grow"><label class="f" for="dn'+d.id+'">Treniruotės pavadinimas</label><input id="dn'+d.id+'" data-f="dname" data-d="'+d.id+'" value="'+esc(d.name)+'"></div><div style="width:110px"><label class="f" for="dt'+d.id+'">Laikas</label><input id="dt'+d.id+'" type="time" data-f="dtime" data-d="'+d.id+'" value="'+esc(d.time||'')+'"></div></div>';
     h+='<div class="chips" style="margin-top:10px">'+SH.map((s,i)=>'<button class="chip '+(d.wd.includes(i)?'on':'')+'" aria-pressed="'+d.wd.includes(i)+'" data-act="wd" data-d="'+d.id+'" data-w="'+i+'">'+s+'</button>').join('')+'</div>';
     d.exercises.forEach(e=>{
-      h+='<div class="exed"><input class="nn" aria-label="Pratimas" placeholder="Pratimas" data-f="exname" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.name)+'"><input aria-label="Serijos" inputmode="numeric" data-f="exsets" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.sets)+'"><input aria-label="Pakartojimai" placeholder="reps" data-f="exreps" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.reps)+'"><button class="danger" aria-label="Pašalinti pratimą" data-act="delex" data-d="'+d.id+'" data-e="'+e.id+'">×</button><input class="exnote" aria-label="Pastaba" placeholder="Pastaba (nebūtina)" data-f="exnote" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.note)+'"></div>';
+      h+='<div class="exed">'+(e.code?'<span class="code" style="grid-column:1/5;justify-self:start">'+esc(e.code)+'</span>':'')+'<input class="nn" aria-label="Pratimas" placeholder="Pratimas" data-f="exname" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.name)+'"><label class="mini">Serijos<input inputmode="numeric" data-f="exsets" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.sets)+'"></label><label class="mini">Pakart.<input placeholder="–" data-f="exreps" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.reps)+'"></label><label class="mini">Min.<input inputmode="numeric" placeholder="–" data-f="exmins" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.mins||'')+'"></label><button class="danger" aria-label="Pašalinti pratimą" data-act="delex" data-d="'+d.id+'" data-e="'+e.id+'">×</button><input class="exnote" aria-label="Pastaba" placeholder="Pastaba (nebūtina)" data-f="exnote" data-d="'+d.id+'" data-e="'+e.id+'" value="'+esc(e.note)+'"></div>';
     });
-    h+='<div class="row" style="margin-top:12px"><button data-act="addex" data-d="'+d.id+'">+ Pratimas</button><span class="grow"></span><button class="danger ghost" data-act="delday" data-d="'+d.id+'">Šalinti treniruotę</button></div></div>';
+    h+='<div class="row" style="margin-top:12px"><button data-act="addex" data-d="'+d.id+'">+ Pratimas</button><span class="grow"></span><button class="danger ghost" data-act="delday" data-d="'+d.id+'">Šalinti treniruotę</button></div></details>';
   });
   h+='<button data-act="addday" style="width:100%;margin-bottom:16px">+ Nauja treniruotė</button>';
   h+='<div class="card"><h2>Importuoti savo planą</h2><p class="muted">Įklijuok tekstą. Antraštė su savaitės diena, po jos pratimai eilutėmis su brūkšneliu. Serijas rašyk kaip 3x12 arba 3x30 s.</p><textarea id="imp" placeholder="Pirmadienis - Viršutinė dalis 18:00&#10;- Atsispaudimai 4x10&#10;- Lenta 3x40 s (lėtai)&#10;&#10;Šeštadienis - Mobilumas&#10;- Klubų atidarymas 2x8"></textarea><div id="impMsg" class="muted" style="margin:6px 0"></div><button class="primary" data-act="import">Importuoti ir pakeisti planą</button></div>';
@@ -370,7 +408,9 @@ function renderProg(){
 /* ---------- Reminders ---------- */
 function renderRem(){
   const perm=('Notification' in window)?Notification.permission:'unsupported';
-  let h='<div class="top"><h1>Priminimai</h1></div>';
+  let h='<div class="top"><h1>Nustatymai</h1></div>';
+  const th=S.cfg.theme||'auto';
+  h+='<div class="card"><h2>Tema</h2><div class="seg" role="group" aria-label="Tema" style="margin-top:8px">'+[['auto','Automatinė'],['light','Šviesi'],['dark','Tamsi']].map(t=>'<button class="'+(th===t[0]?'on':'')+'" aria-pressed="'+(th===t[0])+'" data-act="theme" data-v="'+t[0]+'">'+t[1]+'</button>').join('')+'</div></div>';
   h+='<div class="card"><h2>Į kalendorių</h2><p class="muted">Patikimiausias būdas. Kalendoriaus priminimas suveikia ir kai programėlė uždaryta, ir telefone, ir kompiuteryje. Failas sukuria kartojamus savaitinius įvykius pagal tavo planą.</p>';
   h+='<div class="row" style="margin:10px 0"><div class="grow"><label class="f" for="lead">Priminti prieš</label><select id="lead" data-f="lead">'+[0,5,10,30,60].map(n=>'<option value="'+n+'"'+(S.cfg.lead===n?' selected':'')+'>'+(n?n+' min.':'laiku')+'</option>').join('')+'</select></div><div class="grow"><label class="f" for="dur">Trukmė</label><select id="dur" data-f="duration">'+[10,15,30,45,60].map(n=>'<option value="'+n+'"'+(S.cfg.duration===n?' selected':'')+'>'+n+' min.</option>').join('')+'</select></div></div>';
   h+='<button class="primary" data-act="ics" style="width:100%">Sukurti kalendoriaus failą (.ics)</button></div>';
@@ -454,8 +494,8 @@ setInterval(checkReminders,20000);
 function render(keepScroll){
   const y=window.scrollY;
   $('#app').innerHTML=tab==='today'?renderToday():tab==='plan'?renderPlan():tab==='prog'?renderProg():renderRem();
-  $('#tabs').innerHTML=TABS.map(t=>'<button class="'+(tab===t[0]?'on':'')+'" data-act="tab" data-t="'+t[0]+'">'+t[1]+'</button>').join('');
-  if(keepScroll)window.scrollTo(0,y);else window.scrollTo(0,0);
+  $('#tabs').innerHTML=TABS.map(t=>'<button class="'+(tab===t[0]?'on':'')+'" '+(tab===t[0]?'aria-current="page" ':'')+'data-act="tab" data-t="'+t[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+t[2]+'</svg>'+t[1]+'</button>').join('');
+  if(keepScroll)window.scrollTo(0,y);else{window.scrollTo(0,0);const a=$('#app');a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter')}
 }
 const findDay=id=>S.plan.days.find(d=>d.id===id);
 function onAct(el){
@@ -475,6 +515,7 @@ function onAct(el){
   if(a==='phase-ask'){phaseAsk();return}
   if(a==='phase-snooze'){S.cfg.phaseSnooze=ymd(new Date());save();render(true);return}
   if(a==='phase-go'){S.cfg.phase=+D.to;save();closeModal();render(true);return}
+  if(a==='theme'){S.cfg.theme=D.v;save();applyTheme();render(true);return}
   if(a==='flag'){const l=getLog(ymd(new Date()),D.day);l[D.k]=!l[D.k];save();render(true);return}
   if(a==='pain'){const l=getLog(ymd(new Date()),D.day);l.pain=l.pain||{};l.pain[D.w]=l.pain[D.w]===+D.v?undefined:+D.v;save();render(true);return}
   if(a==='resetplan'){if(!confirm('Pakeisti dabartinį planą pradiniu Užgrūdintas 2.0?'))return;S.plan=userPlan();save();render();return}
@@ -532,6 +573,7 @@ document.addEventListener('change',ev=>{
     if(f==='exname')e.name=el.value.trim();
     else if(f==='exsets')e.sets=Math.max(1,Math.min(20,parseInt(el.value,10)||1));
     else if(f==='exreps')e.reps=el.value.trim();
+    else if(f==='exmins'){const m=parseFloat(String(el.value).replace(',','.'));e.mins=m>0?Math.min(60,m):0;el.value=e.mins||''}
     else if(f==='exnote')e.note=el.value.trim();
     if(f==='exsets')el.value=e.sets;
   }
